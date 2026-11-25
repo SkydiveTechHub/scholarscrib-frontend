@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { LuCheck } from "react-icons/lu";
 import { CenterEmptyState } from "@/components/center-app/center-empty-state";
@@ -36,25 +36,30 @@ export function CenterSettingsPanel({
     useActiveCenter(preferredCenterId);
   const update = useUpdateCenter(centerId ?? "");
 
-  const [name, setName] = useState("");
-  const [state, setState] = useState("");
-  const [lga, setLga] = useState("");
-  const [subjects, setSubjects] = useState<string[]>([]);
-  const [levels, setLevels] = useState<string[]>([]);
+  const [name, setName] = useState(center?.name ?? "");
+  const [state, setState] = useState(center?.state ?? "");
+  const [lga, setLga] = useState(center?.lga ?? "");
+  const [subjects, setSubjects] = useState<string[]>([...(center?.subjects ?? [])]);
+  const [levels, setLevels] = useState<string[]>([...(center?.levels ?? [])]);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!center) return;
-    setName(center.name ?? "");
-    setState(center.state ?? "");
-    setLga(center.lga ?? "");
-    setSubjects([...(center.subjects ?? [])]);
-    setLevels([...(center.levels ?? [])]);
-    setError("");
-    setSaved(false);
-  }, [center]);
+  // Reload the form whenever the saved centre changes. Done while rendering,
+  // React's recommended way to reset state from a changed value.
+  const [syncedCenter, setSyncedCenter] = useState(center);
+  if (center !== syncedCenter) {
+    setSyncedCenter(center);
+    if (center) {
+      setName(center.name ?? "");
+      setState(center.state ?? "");
+      setLga(center.lga ?? "");
+      setSubjects([...(center.subjects ?? [])]);
+      setLevels([...(center.levels ?? [])]);
+      setError("");
+      setSaved(false);
+    }
+  }
 
   if (centersQuery.isLoading) {
     return (

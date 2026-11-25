@@ -120,7 +120,12 @@ export default function TutorPanel({ tier }: { tier: SubscriptionTier }) {
   }, []);
 
   // Picking a context elsewhere (e.g. "Explain this") should land on the chat.
-  useEffect(() => setView("chat"), [key]);
+  // Adjusted while rendering, the recommended way to reset state on a prop change.
+  const [viewKey, setViewKey] = useState(key);
+  if (viewKey !== key) {
+    setViewKey(key);
+    setView("chat");
+  }
 
   const switching = resume.isPending;
 

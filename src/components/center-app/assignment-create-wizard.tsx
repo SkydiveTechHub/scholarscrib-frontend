@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   LuArrowLeft,
   LuArrowRight,
@@ -142,8 +142,9 @@ export function AssignmentCreateWizard() {
     return Array.from(new Set([...fromCenter, ...CENTER_SUBJECT_OPTIONS]));
   }, [center?.subjects]);
 
-  useEffect(() => {
-    if (!draftId || !draftQuery.data || hydrated) return;
+  // Load an existing draft into the form once it arrives. Done while rendering,
+  // React's recommended way to seed state from fetched data.
+  if (draftId && draftQuery.data && !hydrated) {
     const a = draftQuery.data;
     setAssignment(a);
     setTaskType(a.taskType);
@@ -202,7 +203,7 @@ export function AssignmentCreateWizard() {
     else if (filters.subjectSlug) setStep("filters");
     else setStep("type");
     setHydrated(true);
-  }, [draftId, draftQuery.data, hydrated, center?.subjects]);
+  }
 
   const stepIndex = STEPS.findIndex((s) => s.id === step);
   const needsQuestions = taskType !== "LESSON";

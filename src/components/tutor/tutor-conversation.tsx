@@ -66,9 +66,21 @@ export function TutorConversation({
   const endRef = useRef<HTMLDivElement>(null);
   const streaming = state.phase === "streaming";
   const pending = state.pendingAction != null;
+  // The clock is state, not Date.now() in render, so render stays pure. It is
+  // refreshed once, when the rate limit is due to lift.
+  const [now, setNow] = useState(() => Date.now());
+  const limitedUntil = state.rateLimitedUntil;
+  useEffect(() => {
+    if (limitedUntil == null) return;
+    const timer = setTimeout(
+      () => setNow(Date.now()),
+      Math.max(limitedUntil - Date.now(), 0) + 50,
+    );
+    return () => clearTimeout(timer);
+  }, [limitedUntil]);
   const rateLimited =
     state.error?.code === "RATE_LIMITED" ||
-    (state.rateLimitedUntil != null && state.rateLimitedUntil > Date.now());
+    (limitedUntil != null && limitedUntil > now);
   const empty = state.messages.length === 0;
   const chips =
     ladderFor(context, state.hintsUsed) ?? (empty ? startersFor(context) : []);

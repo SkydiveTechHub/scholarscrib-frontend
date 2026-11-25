@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CenterEmptyState } from "@/components/center-app/center-empty-state";
@@ -69,7 +69,9 @@ export function CenterBillingPanel({
   const [busy, setBusy] = useState<"PRO" | "TEAM" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [gaveUp, setGaveUp] = useState(false);
-  const planAtSettleStart = useRef<string | null>(null);
+  // The plan when we began waiting for payment to settle; a change from it means
+  // the upgrade landed. Captured while rendering, not read from a ref.
+  const [settleBaseline, setSettleBaseline] = useState<string | null>(null);
 
   const billing = billingQuery.data?.billing;
   const plan = (billing?.plan ?? center?.plan ?? "FREE").toUpperCase();
@@ -99,10 +101,6 @@ export function CenterBillingPanel({
 
   useEffect(() => {
     if (!awaitingSettlement) return;
-    if (planAtSettleStart.current === null) {
-      planAtSettleStart.current = plan;
-    }
-
     const startedAt = Date.now();
     const timer = setInterval(() => {
       if (Date.now() - startedAt >= SETTLE_TIMEOUT_MS) {
@@ -115,9 +113,9 @@ export function CenterBillingPanel({
     }, SETTLE_POLL_MS);
 
     return () => clearInterval(timer);
-  }, [awaitingSettlement, billingQuery, router, plan]);
+  }, [awaitingSettlement, billingQuery, router]);
 
-  const settleBaseline = planAtSettleStart.current;
+  if (awaitingSettlement && settleBaseline === null) setSettleBaseline(plan);
   const settledUp =
     awaitingSettlement &&
     settleBaseline !== null &&

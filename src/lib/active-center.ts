@@ -15,10 +15,26 @@ export function readStoredActiveCenterId(): string | null {
   }
 }
 
+const CHANGE_EVENT = "sc:active-center-changed";
+
+/** For useSyncExternalStore: fires on writes here and in other tabs. */
+export function subscribeStoredActiveCenterId(onChange: () => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === ACTIVE_CENTER_STORAGE_KEY) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(CHANGE_EVENT, onChange);
+  };
+}
+
 export function writeStoredActiveCenterId(id: string): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(ACTIVE_CENTER_STORAGE_KEY, id);
+    window.dispatchEvent(new Event(CHANGE_EVENT));
   } catch {
     // Private mode / quota — panels still work with in-memory selection.
   }

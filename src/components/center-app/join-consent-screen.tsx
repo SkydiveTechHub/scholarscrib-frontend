@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { LuBuilding2, LuCheck, LuEye, LuEyeOff, LuLogOut } from "react-icons/lu";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -22,6 +22,8 @@ import { cn } from "@/lib/utils";
  * would 401 anonymous visitors and the HTTP client would bounce them to
  * `/login` before they could read the consent copy.
  */
+const subscribeNever = () => () => {};
+
 export function JoinConsentScreen({ code }: { code: string }) {
   const router = useRouter();
   const preview = useInvitePreview(code);
@@ -32,11 +34,12 @@ export function JoinConsentScreen({ code }: { code: string }) {
   const [guardian, setGuardian] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
-  const [signedIn, setSignedIn] = useState(false);
-
-  useEffect(() => {
-    setSignedIn(Boolean(getAccessToken("/", "student")));
-  }, []);
+  // The session cookie is browser state: false while rendering on the server.
+  const signedIn = useSyncExternalStore(
+    subscribeNever,
+    () => Boolean(getAccessToken("/", "student")),
+    () => false,
+  );
 
   const invite = preview.data;
 

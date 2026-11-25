@@ -4,15 +4,15 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { useTutorCenters } from "@/hooks/api/use-center";
 import {
   pickActiveCenter,
   readStoredActiveCenterId,
+  subscribeStoredActiveCenterId,
   writeStoredActiveCenterId,
 } from "@/lib/active-center";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -35,16 +35,20 @@ const ActiveCenterContext = createContext<ActiveCenterContextValue | null>(
 
 export function ActiveCenterProvider({ children }: { children: ReactNode }) {
   const centersQuery = useTutorCenters();
-  const centers = centersQuery.data?.centers ?? [];
-  const [storedId, setStoredId] = useState<string | null>(null);
-
-  useEffect(() => {
-    setStoredId(readStoredActiveCenterId());
-  }, []);
+  const centers = useMemo(
+    () => centersQuery.data?.centers ?? [],
+    [centersQuery.data],
+  );
+  // The stored choice lives in localStorage, an external store; reading it with
+  // useSyncExternalStore keeps it in step across tabs and avoids an effect.
+  const storedId = useSyncExternalStore(
+    subscribeStoredActiveCenterId,
+    readStoredActiveCenterId,
+    () => null,
+  );
 
   const setActiveCenterId = useCallback((id: string) => {
     writeStoredActiveCenterId(id);
-    setStoredId(id);
   }, []);
 
   const preferCenterId = useCallback(
@@ -52,7 +56,6 @@ export function ActiveCenterProvider({ children }: { children: ReactNode }) {
       if (!id) return;
       if (!centers.some((c) => c.id === id)) return;
       writeStoredActiveCenterId(id);
-      setStoredId(id);
     },
     [centers],
   );

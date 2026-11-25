@@ -35,7 +35,12 @@ function openStorageKey(centerId: string) {
   return `${OPEN_KEY}:${centerId}`;
 }
 
-export function CenterAstraApp({
+/** One chat workspace per centre: switching centre remounts it with clean state. */
+export function CenterAstraApp(props: { centerId: string; canTopUp: boolean }) {
+  return <CenterAstraWorkspace key={props.centerId} {...props} />;
+}
+
+function CenterAstraWorkspace({
   centerId,
   canTopUp,
 }: {
@@ -64,11 +69,6 @@ export function CenterAstraApp({
 
   useEffect(() => {
     let cancelled = false;
-    setThreads(null);
-    setSelectedId(null);
-    setOpen(null);
-    setPane("list");
-    setListError(null);
     listCenterAstraThreads(centerId)
       .then((rows) => {
         if (cancelled) return;
