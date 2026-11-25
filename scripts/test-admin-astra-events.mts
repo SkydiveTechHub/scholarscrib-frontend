@@ -33,7 +33,7 @@ test("keeps the SSE id and a boolean field", () => {
   assert.equal(event.proposal.fields?.some((field) => field.key === "userId"), false);
 });
 
-test("a broken tool or ui frame is ignored", () => {
+test("a broken tool or a retired ui frame is ignored", () => {
   assert.equal(decodeFrame({ event: "tool", data: '{"name":"search_students"}' }), null);
   assert.equal(decodeFrame({ event: "ui", data: '{"component":"worked_example"}' }), null);
   assert.equal(decodeFrame({ event: "route", data: "{}" }), null);

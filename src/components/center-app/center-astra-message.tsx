@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { LuCheck, LuCircleX, LuLoader } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
+import { A2uiLazy } from "@/components/a2ui/a2ui-lazy";
+import { hasComponent } from "@/lib/a2ui/messages";
 import { TutorMarkdown } from "@/components/tutor/tutor-markdown";
 import { toolTitle } from "@/lib/center-astra/labels";
 import {
@@ -49,6 +51,20 @@ export function CenterAstraMessage({
   onResolve?: (approved: boolean, args?: Record<string, unknown> | null) => void;
 }) {
   const mine = message.role === "user";
+  const surface = !mine ? (message.a2ui ?? []) : [];
+  // With an approval card inside the surface, the surface carries the plan and
+  // later its result, so the message text and the old settled card stay hidden.
+  const proposalInSurface = hasComponent(surface, "ActionProposal");
+  const renderProposal = (actionId: string) =>
+    message.proposal && onResolve && message.proposal.actionId === actionId ? (
+      <ActionCard
+        key={message.proposal.actionId}
+        proposal={message.proposal}
+        cardError={cardError}
+        resolving={resolving}
+        onResolve={onResolve}
+      />
+    ) : null;
   return (
     <div className={cn("flex", mine ? "justify-end" : "justify-start")}>
       <div className={cn("min-w-0 max-w-[40rem] space-y-2", mine && "max-w-[32rem]")}>
@@ -61,7 +77,7 @@ export function CenterAstraMessage({
             ))}
           </ul>
         )}
-        {message.text !== "" && (
+        {message.text !== "" && !proposalInSurface && (
           <div
             className={cn(
               "rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed",
@@ -77,8 +93,11 @@ export function CenterAstraMessage({
             )}
           </div>
         )}
+        {surface.length > 0 && (
+          <A2uiLazy messages={surface} renderProposal={renderProposal} />
+        )}
         {message.result !== undefined && <ResultDisclosure result={message.result} />}
-        {message.proposal && onResolve && (
+        {message.proposal && onResolve && !proposalInSurface && (
           <ActionCard
             key={message.proposal.actionId}
             proposal={message.proposal}
@@ -87,7 +106,9 @@ export function CenterAstraMessage({
             onResolve={onResolve}
           />
         )}
-        {message.settled && <SettledCard settled={message.settled} />}
+        {message.settled && !proposalInSurface && (
+          <SettledCard settled={message.settled} />
+        )}
       </div>
     </div>
   );

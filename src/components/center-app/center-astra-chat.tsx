@@ -205,7 +205,8 @@ function visibleMessage(message: AstraMessage): boolean {
     (message.tools?.length ?? 0) > 0 ||
     message.proposal != null ||
     message.settled != null ||
-    message.result !== undefined
+    message.result !== undefined ||
+    (message.a2ui?.length ?? 0) > 0
   );
 }
 
