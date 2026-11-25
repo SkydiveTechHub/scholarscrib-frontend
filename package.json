@@ -12,6 +12,9 @@
     "test:path": "node --import tsx --test --test-force-exit \"scripts/test-learning-path-*.mts\" scripts/test-evidence-display.mts scripts/test-attempt-abandonment.mts"
   },
   "dependencies": {
+    "@a2ui/markdown-it": "^0.2.4",
+    "@a2ui/react": "^0.16.1",
+    "@a2ui/web_core": "^0.16.1",
     "@posthog/react": "^1.11.3",
     "@tanstack/react-query": "^5.103.2",
     "axios": "^1.20.0",
