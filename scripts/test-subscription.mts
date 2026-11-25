@@ -78,10 +78,10 @@ test("every purchasable tier and period has a price", () => {
 });
 
 test("prices match what the landing page sells", () => {
-  assert.equal(planFor("STANDARD", "MONTHLY").amountKobo, 250_000);
-  assert.equal(planFor("STANDARD", "YEARLY").amountKobo, 2_400_000);
-  assert.equal(planFor("PREMIUM", "MONTHLY").amountKobo, 500_000);
-  assert.equal(planFor("PREMIUM", "YEARLY").amountKobo, 5_000_000);
+  assert.equal(planFor("STANDARD", "MONTHLY").amountKobo, 300_000);
+  assert.equal(planFor("STANDARD", "YEARLY").amountKobo, 300_000);
+  assert.equal(planFor("PREMIUM", "MONTHLY").amountKobo, 1_000_000);
+  assert.equal(planFor("PREMIUM", "YEARLY").amountKobo, 1_000_000);
 });
 
 test("yearly is cheaper than twelve months", () => {
@@ -94,13 +94,13 @@ test("yearly is cheaper than twelve months", () => {
 });
 
 test("the display names are the ones the landing page uses", () => {
-  assert.equal(planFor("STANDARD", "MONTHLY").displayName, "Basic");
+  assert.equal(planFor("STANDARD", "MONTHLY").displayName, "Standard");
   assert.equal(planFor("PREMIUM", "MONTHLY").displayName, "Premium");
   assert.equal(planFor("FREEMIUM", "MONTHLY").displayName, "Free");
 });
 
 test("kobo renders as naira", () => {
-  assert.equal(formatNaira(250_000), "₦2,500");
+  assert.equal(formatNaira(300_000), "₦3,000");
   assert.equal(formatNaira(0), "₦0");
 });
 
@@ -125,11 +125,12 @@ test("the paid matrix matches what the landing page sells", () => {
   assert.equal(PAID_ENTITLEMENTS.advancedAnalytics, "PREMIUM");
 });
 
-test("beta features are open to every tier and nothing else is", () => {
+test("Free gets only beta-open features and the ones that are free on every plan", () => {
   for (const feature of GATED_FEATURES) {
     assert.equal(
       can("FREEMIUM", feature),
-      BETA_OPEN_FEATURES.includes(feature),
+      BETA_OPEN_FEATURES.includes(feature) ||
+        PAID_ENTITLEMENTS[feature] === "FREEMIUM",
       feature,
     );
   }
@@ -168,9 +169,8 @@ test("can() is rank-based, so a richer tier never loses a feature", () => {
   }
 });
 
-test("aiTutor is Premium-paid but open to every tier during the beta", () => {
-  assert.equal(PAID_ENTITLEMENTS.aiTutor, "PREMIUM");
-  assert.equal(BETA_OPEN_FEATURES.includes("aiTutor"), true);
+test("aiTutor is on every plan (daily caps differ, not access)", () => {
+  assert.equal(PAID_ENTITLEMENTS.aiTutor, "FREEMIUM");
   assert.equal(can("FREEMIUM", "aiTutor"), true);
   assert.equal(can("STANDARD", "aiTutor"), true);
   assert.equal(can("PREMIUM", "aiTutor"), true);

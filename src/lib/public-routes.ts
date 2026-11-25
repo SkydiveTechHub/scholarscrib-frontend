@@ -87,11 +87,14 @@ export function isPublicPath(pathname: string): boolean {
  * listed here.
  */
 export const KNOWN_ROOT_SEGMENTS: readonly string[] = [
+  "pricing",
   "api",
   "admin",
   "center",
   "dashboard",
   "classroom",
+  "assigned",
+  "recommendations",
   "practice",
   "flashcards",
   "performance",
