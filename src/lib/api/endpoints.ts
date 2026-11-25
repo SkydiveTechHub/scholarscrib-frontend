@@ -83,6 +83,10 @@ export const endpoints = {
       `/api/tutor/threads/${seg(threadId)}/runs/${seg(runId)}/stream`,
     actionsResume: (threadId: string) =>
       `/api/tutor/threads/${seg(threadId)}/actions/resume`,
+    uiEvents: (threadId: string) =>
+      `/api/tutor/threads/${seg(threadId)}/ui-events`,
+    quiz: (threadId: string, quizId: string) =>
+      `/api/tutor/threads/${seg(threadId)}/quizzes/${seg(quizId)}`,
     feedback: (messageId: string) =>
       `/api/tutor/messages/${seg(messageId)}/feedback`,
   },

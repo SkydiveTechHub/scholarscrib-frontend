@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LuCheck, LuCircleX, LuLoader } from "react-icons/lu";
+import type { A2uiQuizApi } from "@/components/a2ui/chat-context";
 import { useTutorChat } from "@/hooks/use-tutor-chat";
+import { answerQuiz, fetchQuizState } from "@/lib/tutor/quiz-api";
 import { createBodyFor } from "@/lib/tutor/context";
 import { ladderFor, startersFor, type Chip } from "@/lib/tutor/chips";
 import { describeError, exhaustedMessage } from "@/lib/tutor/messages";
@@ -37,13 +39,26 @@ export function TutorConversation({
   onThreadStarted: (threadId: string) => void;
 }) {
   const createBody = useMemo(() => createBodyFor(context), [context]);
-  const { state, send, retry, stop, edit, rate, resolve } = useTutorChat({
-    threadId,
-    initialMessages,
-    activeRun,
-    createBody,
-    onThreadStarted,
-  });
+  const { state, send, retry, stop, edit, rate, resolve, getThreadId } =
+    useTutorChat({
+      threadId,
+      initialMessages,
+      activeRun,
+      createBody,
+      onThreadStarted,
+    });
+  const quizApi = useMemo<A2uiQuizApi>(() => {
+    const thread = () => {
+      const id = getThreadId();
+      if (!id) throw new Error("This chat has not started yet");
+      return id;
+    };
+    return {
+      answer: async (quizId, questionIndex, choiceIndex) =>
+        answerQuiz(thread(), quizId, questionIndex, choiceIndex),
+      load: async (quizId) => fetchQuizState(thread(), quizId),
+    };
+  }, [getThreadId]);
   const [prefill, setPrefill] = useState<{
     text: string;
     nonce: number;
@@ -100,7 +115,7 @@ export function TutorConversation({
       (lastMessage.text !== "" ||
         lastMessage.actionProposal ||
         (lastMessage.tools?.length ?? 0) > 0 ||
-        (lastMessage.blocks?.length ?? 0) > 0)
+        (lastMessage.a2ui?.length ?? 0) > 0)
     );
 
   return (
@@ -139,6 +154,7 @@ export function TutorConversation({
                 ? (approved, args) => resolve(approved, args)
                 : undefined
             }
+            quiz={quizApi}
             onChoose={
               !streaming && !pending
                 ? (text) => send({ text, action: null })

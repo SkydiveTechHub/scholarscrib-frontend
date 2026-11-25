@@ -1,3 +1,5 @@
+import type { A2uiMessage } from "../a2ui/messages";
+import { appendNewA2ui, finalA2ui } from "../a2ui/state";
 import { statusLabel } from "./context";
 import { mapApiMessage } from "./map";
 import type {
@@ -8,7 +10,6 @@ import type {
   TutorStep,
   TutorStreamEvent,
   TutorToolCall,
-  TutorUiBlock,
 } from "./types";
 
 export type ChatPhase = "idle" | "streaming" | "error";
@@ -89,7 +90,7 @@ function hasBody(message: TutorMessage): boolean {
     message.text !== "" ||
     message.actionProposal != null ||
     (message.tools?.length ?? 0) > 0 ||
-    (message.blocks?.length ?? 0) > 0
+    (message.a2ui?.length ?? 0) > 0
   );
 }
 
@@ -240,15 +241,15 @@ function withTool(state: ChatState, tool: TutorToolCall): ChatState {
   };
 }
 
-function withBlock(state: ChatState, block: TutorUiBlock): ChatState {
-  const { messages, index } = targetMessages(state);
-  const last = messages[index];
+function withA2ui(state: ChatState, messages: A2uiMessage[]): ChatState {
+  const target = targetMessages(state);
+  const last = target.messages[target.index];
   return {
     ...state,
     messages: [
-      ...messages.slice(0, index),
-      { ...last, blocks: upsertById(last.blocks, block) },
-      ...messages.slice(index + 1),
+      ...target.messages.slice(0, target.index),
+      { ...last, a2ui: appendNewA2ui(last.a2ui ?? [], messages) },
+      ...target.messages.slice(target.index + 1),
     ],
   };
 }
@@ -258,11 +259,13 @@ function mergeCarried(
   carried: TutorMessage | undefined,
 ): TutorMessage {
   const tools = assistant.tools?.length ? assistant.tools : carried?.tools;
-  const blocks = assistant.blocks?.length ? assistant.blocks : carried?.blocks;
+  // The server's final a2ui wins, even when empty (the output guard may have
+  // removed the surface). Only a message without the field keeps the draft's.
+  const a2ui = finalA2ui(assistant.a2ui, carried?.a2ui);
   return {
     ...assistant,
     ...(tools?.length ? { tools } : {}),
-    ...(blocks?.length ? { blocks } : {}),
+    ...(a2ui?.length ? { a2ui } : {}),
   };
 }
 
@@ -408,8 +411,8 @@ export function chatReducer(incoming: ChatState, action: ChatAction): ChatState 
           };
         case "tool":
           return withTool(state, event.tool);
-        case "ui":
-          return withBlock(state, event.block);
+        case "a2ui":
+          return withA2ui(state, event.messages);
         case "assistantMessage": {
           const mapped = mapApiMessage(event.message);
           if (state.resuming) {

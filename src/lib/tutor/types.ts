@@ -1,3 +1,5 @@
+import type { A2uiMessage } from "../a2ui/messages";
+
 export type TutorContext =
   | {
       type: "lesson";
@@ -88,21 +90,6 @@ export type TutorToolCall = {
   summary: string;
 };
 
-export type WorkedExampleProps = {
-  problem: string;
-  steps: string[];
-};
-
-export type PracticeQuestionProps = {
-  prompt: string;
-  choices?: string[];
-};
-
-/** Fixed study cards. Anything else in the stream is dropped. */
-export type TutorUiBlock =
-  | { id: string; component: "worked_example"; props: WorkedExampleProps }
-  | { id: string; component: "practice_question"; props: PracticeQuestionProps };
-
 export type TutorStepPhase = "active" | "done" | "failed";
 
 export type TutorStep = {
@@ -126,7 +113,8 @@ export type TutorApiMessage = {
   groundedOn: TutorGrounding[];
   createdAt: string | null;
   tools?: TutorToolCall[];
-  blocks?: TutorUiBlock[];
+  /** Present (even when empty) once the server has sent its final a2ui. */
+  a2ui?: A2uiMessage[];
 };
 
 export type TutorApiThread = {
@@ -191,7 +179,8 @@ export type TutorMessage = {
   /** Set locally when the student stopped this turn mid-reply. */
   stopped?: boolean;
   tools?: TutorToolCall[];
-  blocks?: TutorUiBlock[];
+  /** A2UI surface messages, in order. Rendered when the A2UI flag is on. */
+  a2ui?: A2uiMessage[];
 };
 
 export type TutorThread = {
@@ -233,7 +222,7 @@ export type TutorStreamEvent = (
   | { type: "status"; status: TutorStatusEvent }
   | { type: "token"; text: string }
   | { type: "tool"; tool: TutorToolCall }
-  | { type: "ui"; block: TutorUiBlock }
+  | { type: "a2ui"; messages: A2uiMessage[] }
   | { type: "assistantMessage"; message: TutorApiMessage }
   | { type: "actionProposal"; proposal: ActionProposal }
   | { type: "actionExecuted"; actionId?: string }

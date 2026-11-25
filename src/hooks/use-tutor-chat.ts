@@ -406,5 +406,8 @@ export function useTutorChat({
     [sendFeedback],
   );
 
-  return { state, send, retry, stop, edit, rate, resolve };
+  /** The thread this chat is writing to, once the first message created it. */
+  const getThreadId = useCallback(() => threadIdRef.current, []);
+
+  return { state, send, retry, stop, edit, rate, resolve, getThreadId };
 }

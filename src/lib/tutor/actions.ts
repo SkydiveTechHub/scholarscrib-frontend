@@ -138,8 +138,10 @@ export function proposalEdits(
       else args[field.key] = value;
       continue;
     }
-    if (field.required && raw.trim() === "") {
-      errors[field.key] = "This is required";
+    if (raw.trim() === "") {
+      if (field.required) errors[field.key] = "This is required";
+      // An empty optional field is left out, so the stored value stands. Sending
+      // "" would be rejected by the server (for example an empty exam date).
       continue;
     }
     if (field.maxLength != null && raw.length > field.maxLength) {

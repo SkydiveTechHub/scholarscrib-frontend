@@ -1,6 +1,7 @@
+import { parseA2uiMessages } from "../a2ui/messages";
 import { z } from "zod";
 import { isSettledAction, toActionProposal } from "./actions";
-import { parseBlockList, parseTool, parseToolList, parseUiBlock } from "./blocks";
+import { parseTool, parseToolList } from "./tools";
 import type {
   GroundedOn,
   TutorApiMessage,
@@ -29,7 +30,7 @@ const apiMessage = z.object({
   groundedOn: z.array(z.unknown()).default([]),
   createdAt: z.string().nullable().optional(),
   tools: z.array(z.unknown()).optional(),
-  blocks: z.array(z.unknown()).optional(),
+  a2ui: z.array(z.unknown()).optional(),
 });
 
 const statusPayload = z
@@ -46,10 +47,17 @@ const tokenPayload = z.object({ text: z.string().optional() });
 const donePayload = z
   .object({
     ok: z.boolean().optional(),
+    cancelled: z.boolean().optional(),
     paused: z.boolean().optional(),
     pendingAction: z.unknown().optional(),
   })
   .passthrough();
+
+const RUN_FAILED: TutorStreamEvent = {
+  type: "error",
+  code: "UNAVAILABLE",
+  message: "Astra couldn't finish that reply. Please try again.",
+};
 
 const MALFORMED: TutorStreamEvent = {
   type: "error",
@@ -71,7 +79,7 @@ const KNOWN = [
   "token",
   "assistantMessage",
   "tool",
-  "ui",
+  "a2ui",
   "actionProposal",
   "actionExecuted",
   "actionRejected",
@@ -118,7 +126,7 @@ function toApiMessage(
     groundedOn.push(grounding);
   }
   const tools = parseToolList(parsed.tools);
-  const blocks = parseBlockList(parsed.blocks);
+  const a2ui = parseA2uiMessages(parsed.a2ui);
   return {
     id: parsed.id,
     role: parsed.role,
@@ -126,7 +134,7 @@ function toApiMessage(
     groundedOn,
     createdAt: parsed.createdAt ?? null,
     ...(tools ? { tools } : {}),
-    ...(blocks ? { blocks } : {}),
+    ...(a2ui ? { a2ui } : {}),
   };
 }
 
@@ -202,9 +210,11 @@ function decodeKnown(frame: {
       const tool = parseTool(json);
       return tool ? { type: "tool", tool } : null;
     }
-    case "ui": {
-      const block = parseUiBlock(json);
-      return block ? { type: "ui", block } : null;
+    case "a2ui": {
+      const messages = parseA2uiMessages(
+        (json as { messages?: unknown } | null)?.messages,
+      );
+      return messages?.length ? { type: "a2ui", messages } : null;
     }
     case "assistantMessage": {
       const r = apiMessage.safeParse(json);
@@ -241,6 +251,11 @@ function decodeKnown(frame: {
     case "done": {
       const r = donePayload.safeParse(json);
       if (!r.success) return MALFORMED;
+      // The server ends a run that broke part-way with `ok: false` and nothing
+      // else. Without this the student would see no reply and no message.
+      if (r.data.ok === false && !r.data.cancelled && !r.data.paused) {
+        return RUN_FAILED;
+      }
       if (!r.data.paused) return { type: "done" };
       return {
         type: "done",

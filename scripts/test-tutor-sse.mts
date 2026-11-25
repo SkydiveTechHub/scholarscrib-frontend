@@ -186,29 +186,20 @@ test("keeps the SSE id and stamps it on the decoded event", () => {
   });
 });
 
-test("a broken tool or unknown study card is ignored", () => {
+test("a broken tool is ignored, and the retired `ui` frame no longer does anything", () => {
   assert.equal(decodeFrame({ event: "tool", data: "{}" }), null);
+  // Old servers sent study cards as `ui` frames. Cards are A2UI now, so a stray
+  // one must be ignored rather than break the stream.
   assert.equal(
     decodeFrame({
       event: "ui",
-      data: JSON.stringify({ id: "u1", component: "dashboard", props: {} }),
-    }),
-    null,
-  );
-  assert.equal(
-    decodeFrame({
-      event: "ui",
-      data: JSON.stringify({
-        id: "u2",
-        component: "worked_example",
-        props: { problem: "x", steps: [] },
-      }),
+      data: JSON.stringify({ id: "u1", component: "worked_example", props: {} }),
     }),
     null,
   );
 });
 
-test("decodes a tool and a practice question without its answer", () => {
+test("decodes a tool", () => {
   const tool = decodeFrame({
     event: "tool",
     data: JSON.stringify({
@@ -227,21 +218,6 @@ test("decodes a tool and a practice question without its answer", () => {
       summary: "Checking lesson notes…",
     },
   });
-  const card = decodeFrame({
-    event: "ui",
-    data: JSON.stringify({
-      id: "q1",
-      component: "practice_question",
-      props: { prompt: "What is 2+2?", choices: ["4"], answer: "4" },
-    }),
-  });
-  assert.equal(card?.type, "ui");
-  if (card?.type === "ui" && card.block.component === "practice_question") {
-    assert.deepEqual(card.block.props, { prompt: "What is 2+2?", choices: ["4"] });
-    assert.equal("answer" in card.block.props, false);
-  } else {
-    assert.fail("expected a practice question");
-  }
 });
 
 test("event cursor skips ids it has already applied", () => {
