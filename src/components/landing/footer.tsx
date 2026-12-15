@@ -4,20 +4,20 @@ const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] =
   {
     heading: "Product",
     links: [
-      { label: "Features", href: "/#features" },
-      { label: "Product tour", href: "/#product" },
+      { label: "How it works", href: "/#how" },
+      { label: "Your class", href: "/#classes" },
       { label: "Subjects", href: "/#subjects" },
       { label: "Pricing", href: "/pricing" },
     ],
   },
   {
-    heading: "Subjects",
+    heading: "Classes",
     links: [
-      { label: "Mathematics", href: "/#subjects" },
-      { label: "English Language", href: "/#subjects" },
-      { label: "Physics", href: "/#subjects" },
-      { label: "Chemistry", href: "/#subjects" },
-      { label: "Biology", href: "/#subjects" },
+      { label: "SS1", href: "/#classes" },
+      { label: "SS2", href: "/#classes" },
+      { label: "SS3", href: "/#classes" },
+      { label: "Exam resitters", href: "/#classes" },
+      { label: "Parents and schools", href: "/#families" },
     ],
   },
   {
@@ -45,9 +45,8 @@ export function Footer() {
           <div>
             <Logo />
             <p className="mt-3 max-w-xs text-sm leading-relaxed ink-muted">
-              Nigeria’s learning platform for WAEC, JAMB and NECO. Helping
-              students across Nigeria learn with confidence — one question at a
-              time.
+              A digital school for Nigerian senior secondary students, from
+              SS1 to WAEC, JAMB and NECO.
             </p>
             {/* <div className="mt-8 max-w-xs">
               <p className="text-xs font-extrabold uppercase tracking-widest ink">
