@@ -25,19 +25,19 @@ export function FinalCta() {
 
             <div className="relative">
               <h2 className="mx-auto max-w-2xl text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
-                Start Your Learning Journey Today.
+                Your school is ready when you are.
               </h2>
               <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-blue-100 sm:text-lg">
-                Five focused minutes a day is all it takes to begin. Your WAEC,
-                JAMB and NECO score is built question by question — start
-                building yours now.
+                Whether you’re in SS1 or sitting JAMB next month, five focused
+                minutes a day is enough to begin. Pick your class and we’ll
+                show you what to do first.
               </p>
               <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <Link
                   href="/register"
                   className={buttonClass("secondary", "lg", "btn-shine px-8")}
                 >
-                  Start Learning Free
+                  Start free
                   <LuArrowRight className="h-4 w-4" />
                 </Link>
                 {/* <a
