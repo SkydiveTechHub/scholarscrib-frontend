@@ -121,6 +121,13 @@ export function slugifySubject(name: string): string {
 
 export const ASSIGNMENT_EXAM_TYPES = ["WAEC", "JAMB", "NECO"] as const;
 
+/**
+ * Mock exams only: draw from every board instead of one. It is a form value,
+ * never sent to the API. "No exam board" is expressed by leaving `examType`
+ * out of the filters, which the backend reads as "any board".
+ */
+export const EXAM_BOARD_RANDOM = "RANDOM";
+
 export const ASSIGNMENT_DIFFICULTIES = [
   { value: "", label: "Any difficulty" },
   { value: "BASIC", label: "Basic" },
