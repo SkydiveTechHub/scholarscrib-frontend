@@ -1,0 +1,32 @@
+/* Both effects are decorative, so they only run when motion is welcome. */
+@media (prefers-reduced-motion: no-preference) {
+  .lg-tick {
+    animation: lg-tick 320ms ease-out;
+  }
+
+  .lg-pulse {
+    animation: lg-pulse 2s ease-in-out infinite;
+  }
+}
+
+@keyframes lg-tick {
+  from {
+    opacity: 0;
+    transform: translateY(-35%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lg-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 0%, transparent);
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { UserMenu, type ProfileUser } from "./user-menu";
-import { NAV_GROUPS, SETTINGS_ITEM } from "@/lib/navigation";
+import { navGroupsFor, SETTINGS_ITEM } from "@/lib/navigation";
+import { useHasCenter } from "@/hooks/use-has-center";
 import { Logo } from "@/components/ui/logo";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { LuStar } from "react-icons/lu";
@@ -13,6 +14,7 @@ import { useTutorStore } from "@/stores/tutor-store";
 
 export function Sidebar({ user }: { user: ProfileUser }) {
   const pathname = usePathname();
+  const navGroups = navGroupsFor(useHasCenter());
 
   function isActive(href: string) {
     return pathname === href || (href !== "/" && pathname.startsWith(href));
@@ -40,7 +42,7 @@ export function Sidebar({ user }: { user: ProfileUser }) {
 
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto px-3 py-4">
-        {NAV_GROUPS.map((group) => (
+        {navGroups.map((group) => (
           <div key={group.label} className="mb-5">
             <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-widest text-muted">
               {group.label}
