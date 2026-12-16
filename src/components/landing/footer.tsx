@@ -1,4 +1,5 @@
 import { Logo } from "@/components/ui/logo";
+import { isPricingVisible } from "@/lib/features";
 
 const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] = [
   {
@@ -7,7 +8,7 @@ const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] =
       { label: "How it works", href: "/#how" },
       { label: "Your class", href: "/#classes" },
       { label: "Subjects", href: "/#subjects" },
-      { label: "Pricing", href: "/pricing" },
+      ...(isPricingVisible() ? [{ label: "Pricing", href: "/pricing" }] : []),
     ],
   },
   {

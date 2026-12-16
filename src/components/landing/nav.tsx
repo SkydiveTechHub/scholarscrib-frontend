@@ -6,12 +6,13 @@ import { LuArrowRight, LuMenu, LuX } from "react-icons/lu";
 import { cn } from "@/lib/utils";
 import { buttonClass } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
+import { isPricingVisible } from "@/lib/features";
 
 const NAV_LINKS = [
   { name: "How it works", href: "/#how" },
   { name: "Your class", href: "/#classes" },
   { name: "Subjects", href: "/#subjects" },
-  { name: "Pricing", href: "/pricing" },
+  ...(isPricingVisible() ? [{ name: "Pricing", href: "/pricing" }] : []),
   { name: "FAQ", href: "/#faq" },
 ];
 

@@ -1,9 +1,11 @@
+import { redirect } from "next/navigation";
 import { PricingPlans } from "@/components/landing/pricing";
 import { FinalCta } from "@/components/landing/final-cta";
 import { SectionHeader } from "@/components/landing/section";
 import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { isPricingVisible } from "@/lib/features";
 
 const TITLE = "Pricing — ScholarsCrib Free, Standard and Premium";
 const DESCRIPTION =
@@ -16,6 +18,10 @@ export const metadata = buildMetadata({
 });
 
 export default function PricingPage() {
+  if (!isPricingVisible()) {
+    redirect("/");
+  }
+
   return (
     <>
       <JsonLd

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LuArrowRight, LuHeart, LuSchool } from "react-icons/lu";
 import { buttonClass } from "@/components/ui/button";
+import { isPricingVisible } from "@/lib/features";
 import { SectionHeader } from "./section";
 import { Reveal } from "./reveal";
 
@@ -11,6 +12,8 @@ import { Reveal } from "./reveal";
  * the school and teacher portals are roadmap.
  */
 export function Audiences() {
+  const pricingVisible = isPricingVisible();
+
   return (
     <section id="families" className="scroll-mt-20">
       <div className="landing-container py-16 lg:py-24">
@@ -39,8 +42,10 @@ export function Audiences() {
                 ScholarsCrib is built to grow understanding, not cramming.
                 Your child studies the school curriculum for their class,
                 sees what they’ve really mastered and what’s fading, and gets
-                a clear plan each day. Pricing is in naira, with a free tier
-                and no surprises.
+                a clear plan each day.{" "}
+                {pricingVisible
+                  ? "Pricing is in naira, with a free tier and no surprises."
+                  : "It's completely free to use right now, no surprises."}
               </p>
               <Link
                 href="/about"

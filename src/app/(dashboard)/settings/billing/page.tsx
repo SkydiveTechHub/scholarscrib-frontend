@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/session";
-import { isBillingEnabled } from "@/lib/features";
+import { isBillingEnabled, isFreeAccess } from "@/lib/features";
 import { currentEntitlement } from "@/lib/billing/subscription-data";
 import { TIER_DISPLAY_NAMES } from "@/lib/subscription";
 import { PlanPicker } from "@/components/billing/plan-picker";
@@ -78,24 +78,34 @@ export default async function BillingPage({
               })}.`
             : "."}
         </p>
-        <p className="text-sm text-muted">
-          New accounts include one free month of Standard. Paid Standard
-          (₦3,000) and Premium (₦10,000) renew monthly via Paystack. Update your
-          card or change plans here anytime; failed renewals move you to Free
-          after a short grace period.
-        </p>
 
-        <PlanPicker
-          enabled={isBillingEnabled()}
-          currentTier={tier}
-          awaitingSettlement={status === "pending"}
-        />
+        {isFreeAccess() ? (
+          <StatusBanner
+            tone="success"
+            title="Full access is on us right now — no payment needed."
+          />
+        ) : (
+          <>
+            <p className="text-sm text-muted">
+              New accounts include one free month of Standard. Paid Standard
+              (₦3,000) and Premium (₦10,000) renew monthly via Paystack. Update your
+              card or change plans here anytime; failed renewals move you to Free
+              after a short grace period.
+            </p>
 
-        <CancelPlanControls
-          tier={tier}
-          billingStatus={billingStatus}
-          accessUntil={expiresAt}
-        />
+            <PlanPicker
+              enabled={isBillingEnabled()}
+              currentTier={tier}
+              awaitingSettlement={status === "pending"}
+            />
+
+            <CancelPlanControls
+              tier={tier}
+              billingStatus={billingStatus}
+              accessUntil={expiresAt}
+            />
+          </>
+        )}
 
         <Link
           href="/settings"

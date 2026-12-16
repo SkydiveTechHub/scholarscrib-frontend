@@ -19,7 +19,7 @@ import {
 import { useActiveCenter } from "@/hooks/use-active-center";
 import { isApiError } from "@/lib/api/errors";
 import { amountLabel } from "@/lib/billing-plans";
-import { isBillingEnabled } from "@/lib/features";
+import { isBillingEnabled, isFreeAccess } from "@/lib/features";
 import {
   CENTER_FREE_ACTIVE_STUDENT_LIMIT,
   CENTER_PLAN_LABELS,
@@ -97,7 +97,11 @@ export function CenterBillingPanel({
       ? proMaxFacilitators
       : teamMaxFacilitators;
   const paidUntil = billing?.planPaidUntil ?? null;
+  // Centers always pay, even in free access — only this flag gates checkout.
   const enabled = isBillingEnabled();
+  // Free access means no student ever pays, so there is nothing for the
+  // referral wallet to earn: hide it rather than show an always-empty wallet.
+  const freeAccess = isFreeAccess();
 
   useEffect(() => {
     if (!awaitingSettlement) return;
@@ -316,8 +320,9 @@ export function CenterBillingPanel({
       </div>
 
       <p className="text-sm text-muted">
-        Plans are billed yearly via Paystack. Referral earnings sit in your
-        wallet below — spend on AI tokens or request a withdrawal.
+        {freeAccess
+          ? "Plans are billed yearly via Paystack."
+          : "Plans are billed yearly via Paystack. Referral earnings sit in your wallet below — spend on AI tokens or request a withdrawal."}
       </p>
 
       <section className="rounded-xl border border-border bg-card p-5">
@@ -332,7 +337,7 @@ export function CenterBillingPanel({
         settleReference={tokenSettleReference}
       />
 
-      <CenterWalletPanel centerId={centerId} />
+      {freeAccess ? null : <CenterWalletPanel centerId={centerId} />}
     </div>
   );
 }

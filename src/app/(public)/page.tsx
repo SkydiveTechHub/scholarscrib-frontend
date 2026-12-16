@@ -12,6 +12,7 @@ import { buildMetadata } from "@/lib/seo/metadata";
 import { JsonLd } from "@/components/seo/json-ld";
 import { FAQS } from "@/components/landing/faq-data";
 import { faqPageJsonLd, organisationJsonLd, websiteJsonLd } from "@/lib/seo/jsonld";
+import { isPricingVisible } from "@/lib/features";
 
 export const metadata = buildMetadata({
   title: "ScholarsCrib — Your digital school, from SS1 to exam day",
@@ -33,7 +34,7 @@ export default function LandingPage() {
       <ExamReady />
       <Subjects />
       <Audiences />
-      <Pricing />
+      {isPricingVisible() ? <Pricing /> : null}
       <Faq />
       <FinalCta />
     </>
