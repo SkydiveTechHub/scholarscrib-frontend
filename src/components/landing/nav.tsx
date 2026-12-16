@@ -8,8 +8,8 @@ import { buttonClass } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
 
 const NAV_LINKS = [
-  { name: "Features", href: "/#features" },
-  { name: "Product", href: "/#product" },
+  { name: "How it works", href: "/#how" },
+  { name: "Your class", href: "/#classes" },
   { name: "Subjects", href: "/#subjects" },
   { name: "Pricing", href: "/pricing" },
   { name: "FAQ", href: "/#faq" },

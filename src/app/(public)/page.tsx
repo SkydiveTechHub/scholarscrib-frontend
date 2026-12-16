@@ -1,9 +1,9 @@
 import { Hero } from "@/components/landing/hero";
-import { WhyUs } from "@/components/landing/why-us";
-import { Showcase } from "@/components/landing/showcase";
-import { Journey } from "@/components/landing/journey";
+import { ClassPicker } from "@/components/landing/class-picker";
+import { HowItWorks } from "@/components/landing/how-it-works";
+import { ExamReady } from "@/components/landing/exam-ready";
 import { Subjects } from "@/components/landing/subjects";
-import { DeepDive } from "@/components/landing/deep-dive";
+import { Audiences } from "@/components/landing/audiences";
 import { Pricing } from "@/components/landing/pricing";
 import { Faq } from "@/components/landing/faq";
 import { FinalCta } from "@/components/landing/final-cta";
@@ -14,9 +14,9 @@ import { FAQS } from "@/components/landing/faq-data";
 import { faqPageJsonLd, organisationJsonLd, websiteJsonLd } from "@/lib/seo/jsonld";
 
 export const metadata = buildMetadata({
-  title: "ScholarsCrib — Learn Smarter. Score Higher. Build Your Future.",
+  title: "ScholarsCrib — Your digital school, from SS1 to exam day",
   description:
-    "Nigeria's learning platform for WAEC, JAMB and NECO. Interactive lessons, smart flashcards, quizzes, CBT practice and a study plan that adapts to you.",
+    "Lessons by class and term, practice that finds your gaps, and a daily study plan for Nigerian SS1, SS2 and SS3 students. Plus WAEC, JAMB and NECO exam practice.",
   path: "/",
 });
 
@@ -28,14 +28,12 @@ export default function LandingPage() {
       <JsonLd data={websiteJsonLd()} />
       <JsonLd data={faqPageJsonLd(FAQS)} />
       <Hero />
-      <WhyUs />
-      <Showcase />
-      <Journey />
+      <ClassPicker />
+      <HowItWorks />
+      <ExamReady />
       <Subjects />
-      <DeepDive />
-      {/* <Users /> */}
+      <Audiences />
       <Pricing />
-      {/* <MobileApp /> */}
       <Faq />
       <FinalCta />
     </>

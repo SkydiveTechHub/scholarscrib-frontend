@@ -1,145 +1,84 @@
-import {
-  LuAtom,
-  LuBookMarked,
-  LuCalculator,
-  LuCpu,
-  LuDna,
-  LuFeather,
-  LuFlaskConical,
-  LuLandmark,
-  LuPenTool,
-  LuSigma,
-  LuSprout,
-  LuStore,
-} from "react-icons/lu";
-import { cn } from "@/lib/utils";
 import { SectionHeader } from "./section";
 import { Reveal } from "./reveal";
 
-const SUBJECTS = [
+/**
+ * Grouped by track rather than twelve equal cards. A student scans for their
+ * own track first, so grouping answers "do you have my subjects?" in one
+ * glance, and it is a fraction of the height of the old card grid.
+ */
+const TRACKS = [
   {
-    name: "Mathematics",
-    icon: LuCalculator,
-    gradient: "from-blue-500 to-indigo-600",
-    tagline: "Algebra, geometry, statistics & more",
+    name: "For every student",
+    tone: "bg-tone-blue-soft text-tone-blue-ink border-tone-blue-line",
+    subjects: ["Mathematics", "English Language", "Computer Studies"],
   },
   {
-    name: "English Language",
-    icon: LuPenTool,
-    gradient: "from-emerald-500 to-teal-600",
-    tagline: "Comprehension, grammar & lexis",
+    name: "Science",
+    tone: "bg-tone-green-soft text-tone-green-ink border-tone-green-line",
+    subjects: [
+      "Biology",
+      "Chemistry",
+      "Physics",
+      "Further Mathematics",
+      "Agricultural Science",
+    ],
   },
   {
-    name: "Biology",
-    icon: LuDna,
-    gradient: "from-green-500 to-emerald-600",
-    tagline: "Cells, genetics & ecology",
+    name: "Arts",
+    tone: "bg-tone-purple-soft text-tone-purple-ink border-tone-purple-line",
+    subjects: ["Literature in English", "Government"],
   },
   {
-    name: "Chemistry",
-    icon: LuFlaskConical,
-    gradient: "from-violet-500 to-purple-600",
-    tagline: "Moles, bonding & reactions",
-  },
-  {
-    name: "Physics",
-    icon: LuAtom,
-    gradient: "from-cyan-500 to-blue-600",
-    tagline: "Mechanics, waves & energy",
-  },
-  {
-    name: "Economics",
-    icon: LuStore,
-    gradient: "from-amber-500 to-orange-600",
-    tagline: "Markets, money & national income",
-  },
-  {
-    name: "Government",
-    icon: LuLandmark,
-    gradient: "from-rose-500 to-pink-600",
-    tagline: "Policies, constitutions & systems",
-  },
-  {
-    name: "Commerce",
-    icon: LuBookMarked,
-    gradient: "from-fuchsia-500 to-purple-600",
-    tagline: "Trade, finance & business",
-  },
-  {
-    name: "Literature in English",
-    icon: LuFeather,
-    gradient: "from-teal-500 to-cyan-600",
-    tagline: "Prose, poetry & drama",
-  },
-  {
-    name: "Agricultural Science",
-    icon: LuSprout,
-    gradient: "from-lime-500 to-green-600",
-    tagline: "Crops, animals & soil",
-  },
-  {
-    name: "Further Mathematics",
-    icon: LuSigma,
-    gradient: "from-indigo-500 to-blue-700",
-    tagline: "Calculus, vectors & logic",
-  },
-  {
-    name: "Computer Studies",
-    icon: LuCpu,
-    gradient: "from-slate-600 to-slate-800",
-    tagline: "Hardware, software & programming",
+    name: "Commercial",
+    tone: "bg-tone-amber-soft text-tone-amber-ink border-tone-amber-line",
+    subjects: ["Economics", "Commerce"],
   },
 ];
 
 export function Subjects() {
   return (
-    <section id="subjects" className="scroll-mt-20 bg-gradient-to-b from-secondary/40 to-transparent">
-      <div className="landing-container py-20 lg:py-28">
+    <section id="subjects" className="scroll-mt-20">
+      <div className="landing-container py-16 lg:py-24">
         <SectionHeader
           eyebrow="Subjects"
           title={
             <>
-              Every subject your{" "}
+              Your track, your{" "}
               <span className="gradient-text animate-gradient-pan">
-                exam needs
+                subjects.
               </span>
             </>
           }
-          description="From Mathematics to Computer Studies — lessons, flashcards and practice questions organised around the Nigerian curriculum."
+          description="Choose Science, Arts or Commercial and your subjects follow. Each one is organised by class and term."
         />
 
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {SUBJECTS.map((subject, i) => (
-            <Reveal key={subject.name} delay={(i % 4) * 80}>
-              <div className="group relative h-full overflow-hidden rounded-2xl surface hairline p-6 shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
-                <div
-                  className={cn(
-                    "pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r opacity-60 transition-opacity duration-300 group-hover:opacity-100",
-                    subject.gradient,
-                  )}
-                  aria-hidden
-                />
-                <div className="flex items-start justify-between">
-                  <div
-                    className={cn(
-                      "flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-soft transition-transform duration-300 group-hover:scale-105",
-                      subject.gradient,
-                    )}
-                  >
-                    <subject.icon className="h-6 w-6" />
-                  </div>
-                </div>
-
-                <h3 className="mt-4 text-base font-extrabold tracking-tight ink">
-                  {subject.name}
-                </h3>
-                <p className="mt-1 text-xs font-semibold ink-faint">
-                  {subject.tagline}
+        <Reveal delay={100}>
+          <div className="mx-auto mt-12 grid max-w-5xl gap-4 sm:grid-cols-2">
+            {TRACKS.map((track) => (
+              <div
+                key={track.name}
+                className="rounded-3xl border hairline surface p-6 shadow-card"
+              >
+                <p className="text-xs font-extrabold uppercase tracking-widest ink-faint">
+                  {track.name}
                 </p>
+                <ul className="mt-4 flex flex-wrap gap-2">
+                  {track.subjects.map((s) => (
+                    <li
+                      key={s}
+                      className={`rounded-full border px-3.5 py-1.5 text-sm font-bold ${track.tone}`}
+                    >
+                      {s}
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </Reveal>
-          ))}
-        </div>
+            ))}
+          </div>
+          <p className="mt-6 text-center text-sm font-semibold ink-muted">
+            More subjects are being added as lesson notes are completed.
+          </p>
+        </Reveal>
       </div>
     </section>
   );
