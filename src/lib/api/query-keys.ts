@@ -9,6 +9,11 @@ export const queryKeys = {
   session: {
     all: ["session"] as const,
   },
+  curriculum: {
+    all: ["curriculum"] as const,
+    subject: (subjectSlug: string) =>
+      [...queryKeys.curriculum.all, "subject", subjectSlug] as const,
+  },
   user: {
     all: ["user"] as const,
     profile: () => [...queryKeys.user.all, "profile"] as const,

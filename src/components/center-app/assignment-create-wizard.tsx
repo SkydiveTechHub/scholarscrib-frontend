@@ -40,6 +40,7 @@ import type {
 import {
   ASSIGNMENT_DIFFICULTIES,
   ASSIGNMENT_EXAM_TYPES,
+  EXAM_BOARD_RANDOM,
   P0_TASK_TYPES,
   REVEAL_OPTIONS,
   SCORING_OPTIONS,
@@ -47,6 +48,9 @@ import {
   taskTypeLabel,
 } from "@/lib/center-assignments";
 import { CENTER_SUBJECT_OPTIONS } from "@/lib/center-subjects";
+import { TopicPicker } from "./topic-picker";
+import { ScopeRangePicker, WHOLE_SYLLABUS } from "./scope-range-picker";
+import { isValidScope, type ScopePoint } from "@/lib/curriculum-scope";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
@@ -111,6 +115,11 @@ export function AssignmentCreateWizard() {
   const [subject, setSubject] = useState("");
   const [topicSlug, setTopicSlug] = useState("");
   const [examType, setExamType] = useState("WAEC");
+  // Mock exams draw from a class/term range. Defaults to the whole syllabus,
+  // which is what every mock exam used before this was selectable.
+  const [scopeRange, setScopeRange] = useState(true);
+  const [scopeFrom, setScopeFrom] = useState<ScopePoint>(WHOLE_SYLLABUS.from);
+  const [scopeTo, setScopeTo] = useState<ScopePoint>(WHOLE_SYLLABUS.to);
   const [examYear, setExamYear] = useState(String(new Date().getFullYear() - 1));
   const [difficulty, setDifficulty] = useState("");
   const [count, setCount] = useState(20);
@@ -131,6 +140,14 @@ export function AssignmentCreateWizard() {
   const [busy, setBusy] = useState(false);
   const [regenBusy, setRegenBusy] = useState(false);
   const [hydrated, setHydrated] = useState(!draftId);
+
+  // "Random" is a mock-exam-only board. If the tutor switches to another task
+  // type after choosing it, fall back to WAEC rather than send a board that
+  // the other types' dropdown cannot show.
+  const examBoard =
+    taskType !== "MOCK_EXAM" && examType === EXAM_BOARD_RANDOM
+      ? "WAEC"
+      : examType;
 
   const assignmentId = assignment?.id ?? "";
   const generateHook = useGenerateAssignment(centerId, assignmentId || "pending");
@@ -156,7 +173,22 @@ export function AssignmentCreateWizard() {
         CENTER_SUBJECT_OPTIONS[0],
     );
     setTopicSlug(filters.topicSlug ?? "");
-    setExamType((filters.examType ?? "WAEC").toUpperCase());
+    // A mock exam saved with no board is a Random one.
+    setExamType(
+      filters.examType
+        ? filters.examType.toUpperCase()
+        : a.taskType === "MOCK_EXAM"
+          ? EXAM_BOARD_RANDOM
+          : "WAEC",
+    );
+    if (isValidScope(filters.from) && isValidScope(filters.to)) {
+      setScopeFrom(filters.from);
+      setScopeTo(filters.to);
+      setScopeRange(
+        filters.from.classLevel !== filters.to.classLevel ||
+          filters.from.term !== filters.to.term,
+      );
+    }
     setExamYear(
       filters.examYear != null
         ? String(filters.examYear)
@@ -220,7 +252,9 @@ export function AssignmentCreateWizard() {
     const subjectSlug = slugifySubject(subject);
     const base = {
       subjectSlug,
-      examType: examType || undefined,
+      // Random is "no board": leave it out and the backend draws from all.
+      examType:
+        examBoard && examBoard !== EXAM_BOARD_RANDOM ? examBoard : undefined,
       examYear: examYear ? Number(examYear) : undefined,
       difficulty: difficulty || undefined,
       count: needsQuestions ? count : undefined,
@@ -229,8 +263,9 @@ export function AssignmentCreateWizard() {
     if (taskType === "MOCK_EXAM") {
       return {
         ...base,
-        from: { classLevel: "SS1" as const, term: "FIRST" as const },
-        to: { classLevel: "SS3" as const, term: "THIRD" as const },
+        from: scopeFrom,
+        // One term is the range whose two ends are the same slot.
+        to: scopeRange ? scopeTo : scopeFrom,
       };
     }
     return base;
@@ -279,10 +314,10 @@ export function AssignmentCreateWizard() {
       return;
     }
     if (taskType === "LESSON" && !topicSlug.trim()) {
-      setError("Enter the classroom topic slug students should open.");
+      setError("Pick the classroom topic students should open.");
       return;
     }
-    if (taskType === "PAST_PAPER" && (!examType || !examYear)) {
+    if (taskType === "PAST_PAPER" && (!examBoard || !examYear)) {
       setError("Exam board and year are required for past papers.");
       return;
     }
@@ -540,7 +575,11 @@ export function AssignmentCreateWizard() {
             <span className="text-sm font-semibold">Subject</span>
             <select
               value={subject}
-              onChange={(e) => setSubject(e.target.value)}
+              onChange={(e) => {
+                setSubject(e.target.value);
+                // A topic belongs to one subject, so a new subject clears it.
+                setTopicSlug("");
+              }}
               className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm"
             >
               <option value="">Select subject</option>
@@ -553,18 +592,20 @@ export function AssignmentCreateWizard() {
           </label>
 
           {(taskType === "TOPIC_QUIZ" || taskType === "LESSON") && (
-            <label className="block space-y-1.5">
-              <span className="text-sm font-semibold">Topic slug</span>
-              <input
+            <div className="space-y-1.5">
+              <span className="text-sm font-semibold">Topic</span>
+              <TopicPicker
+                key={slugifySubject(subject)}
+                subjectSlug={slugifySubject(subject)}
                 value={topicSlug}
-                onChange={(e) => setTopicSlug(e.target.value)}
-                className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm"
-                placeholder="e.g. quadratic-equations"
+                onChange={setTopicSlug}
+                optional={taskType === "TOPIC_QUIZ"}
               />
-              <span className="text-xs text-muted">
-                Classroom topic slug. Quizzes can omit this; lessons need it.
+              <span className="block text-xs text-muted">
+                Choose from the curriculum. Quizzes can leave this open; lessons
+                need a topic.
               </span>
-            </label>
+            </div>
           )}
 
           {(taskType === "PAST_PAPER" ||
@@ -574,7 +615,7 @@ export function AssignmentCreateWizard() {
               <label className="block space-y-1.5">
                 <span className="text-sm font-semibold">Exam board</span>
                 <select
-                  value={examType}
+                  value={examBoard}
                   onChange={(e) => setExamType(e.target.value)}
                   className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm"
                 >
@@ -583,7 +624,17 @@ export function AssignmentCreateWizard() {
                       {e}
                     </option>
                   ))}
+                  {taskType === "MOCK_EXAM" ? (
+                    <option value={EXAM_BOARD_RANDOM}>
+                      Random (any exam board)
+                    </option>
+                  ) : null}
                 </select>
+                {taskType === "MOCK_EXAM" && examBoard === EXAM_BOARD_RANDOM ? (
+                  <span className="block text-xs text-muted">
+                    Questions are picked at random across WAEC, JAMB and NECO.
+                  </span>
+                ) : null}
               </label>
               {taskType === "PAST_PAPER" && (
                 <label className="block space-y-1.5">
@@ -599,6 +650,17 @@ export function AssignmentCreateWizard() {
                 </label>
               )}
             </div>
+          )}
+
+          {taskType === "MOCK_EXAM" && (
+            <ScopeRangePicker
+              range={scopeRange}
+              onRangeChange={setScopeRange}
+              from={scopeFrom}
+              to={scopeTo}
+              onFromChange={setScopeFrom}
+              onToChange={setScopeTo}
+            />
           )}
 
           {needsQuestions && (
