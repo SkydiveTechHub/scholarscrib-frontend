@@ -6,9 +6,15 @@ import {
   TERMS,
   TERM_LABELS,
   describeScopeRange,
+  expandScopeRange,
   scopeOrdinal,
   type ScopePoint,
 } from "@/lib/curriculum-scope";
+
+/** Question counts per slot, keyed "SS1:FIRST". */
+export type ScopeCounts = ReadonlyMap<string, number>;
+
+const slotKey = (p: ScopePoint) => `${p.classLevel}:${p.term}`;
 
 const SELECT_CLASS =
   "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm";
@@ -25,6 +31,10 @@ export const WHOLE_SYLLABUS: { from: ScopePoint; to: ScopePoint } = {
  * (`@/lib/curriculum-scope`), without its per-term question counts, which the
  * center console has no source for.
  *
+ * Pass `counts` (questions per slot, for the chosen subject and board) to show
+ * how much each term holds and warn when the chosen scope is empty. Leave it
+ * out while the counts load or if they could not be loaded.
+ *
  * Controlled. When `range` is off only `from` is read and the scope is that one
  * term; the parent sends `to` equal to `from`.
  */
@@ -35,7 +45,9 @@ export function ScopeRangePicker({
   to,
   onFromChange,
   onToChange,
+  counts,
 }: {
+  counts?: ScopeCounts | null;
   range: boolean;
   onRangeChange: (range: boolean) => void;
   from: ScopePoint;
@@ -44,6 +56,12 @@ export function ScopeRangePicker({
   onToChange: (point: ScopePoint) => void;
 }) {
   const effectiveTo = range ? to : from;
+  const available = counts
+    ? expandScopeRange(from, effectiveTo).reduce(
+        (sum, p) => sum + (counts.get(slotKey(p)) ?? 0),
+        0,
+      )
+    : null;
 
   return (
     <fieldset className="space-y-3">
@@ -83,15 +101,33 @@ export function ScopeRangePicker({
           label={range ? "From" : "Class and term"}
           value={from}
           onChange={onFromChange}
+          counts={counts}
         />
         {range ? (
-          <ScopePointFields label="To" value={to} onChange={onToChange} />
+          <ScopePointFields
+            label="To"
+            value={to}
+            onChange={onToChange}
+            counts={counts}
+          />
         ) : null}
       </div>
 
       <p className="text-xs text-muted">
-        Questions are drawn from {describeScopeRange(from, effectiveTo)}.
+        Questions are drawn from {describeScopeRange(from, effectiveTo)}
+        {available != null && available > 0
+          ? ` (${available.toLocaleString()} available).`
+          : "."}
       </p>
+      {available === 0 ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-tone-amber-line bg-tone-amber-soft px-3 py-2 text-xs text-tone-amber-ink"
+        >
+          There are no questions for this subject and exam board in that scope.
+          Widen the range or pick another board.
+        </p>
+      ) : null}
     </fieldset>
   );
 }
@@ -100,7 +136,9 @@ function ScopePointFields({
   label,
   value,
   onChange,
+  counts,
 }: {
+  counts?: ScopeCounts | null;
   label: string;
   value: ScopePoint;
   onChange: (point: ScopePoint) => void;
@@ -137,6 +175,9 @@ function ScopePointFields({
           {TERMS.map((term) => (
             <option key={term} value={term}>
               {TERM_LABELS[term]}
+              {counts
+                ? ` · ${counts.get(slotKey({ classLevel: value.classLevel, term })) ?? 0}`
+                : ""}
             </option>
           ))}
         </select>

@@ -181,3 +181,39 @@ export function useDuplicateAssignment(centerId: string) {
 
 /** @deprecated Prefer reading AssignmentOut from list/detail. */
 export type { AssignmentOut };
+
+export type MockExamScopeCount = {
+  classLevel: "SS1" | "SS2" | "SS3";
+  term: "FIRST" | "SECOND" | "THIRD";
+  count: number;
+};
+
+export type MockExamSubjectOptions = {
+  id: string;
+  name: string;
+  slug: string;
+  scopes: MockExamScopeCount[];
+};
+
+/**
+ * How many questions exist per subject, class level and term, so a tutor can
+ * see which scopes a mock exam can draw from. Pass no `examType` for the
+ * "Random" board, where counts span every board.
+ */
+export function useCenterMockExamOptions(
+  centerId: string | null | undefined,
+  examType: string | null,
+) {
+  return useQuery({
+    queryKey: queryKeys.center.mockExamOptions(centerId ?? "", examType),
+    queryFn: () =>
+      request<{ examType: string | null; subjects: MockExamSubjectOptions[] }>({
+        method: "GET",
+        url: endpoints.centerApi.assignments.mockExamOptions(centerId!),
+        params: examType ? { examType } : undefined,
+        realm: "tutor",
+      }),
+    enabled: Boolean(centerId),
+    staleTime: 5 * 60_000,
+  });
+}

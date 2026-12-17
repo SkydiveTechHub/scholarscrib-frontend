@@ -97,6 +97,13 @@ export const queryKeys = {
       [...queryKeys.center.all, "invites", centerId] as const,
     assignments: (centerId: string) =>
       [...queryKeys.center.all, "assignments", centerId] as const,
+    mockExamOptions: (centerId: string, examType: string | null) =>
+      [
+        ...queryKeys.center.all,
+        "mock-exam-options",
+        centerId,
+        examType ?? "all",
+      ] as const,
     assignment: (assignmentId: string) =>
       [...queryKeys.center.all, "assignment", assignmentId] as const,
     assignmentOverview: (assignmentId: string) =>
