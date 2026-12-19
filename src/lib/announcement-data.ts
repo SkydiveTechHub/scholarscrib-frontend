@@ -46,33 +46,55 @@ export type AdminAnnouncementRow = {
   id: string;
   title: string;
   body: string;
+  /** Where tapping the notification or banner goes, if set. */
+  url: string | null;
   status: string;
   audience?: unknown;
   createdAtLabel: string | null;
+  expiresAtLabel: string | null;
+  completedAtLabel: string | null;
   recipientCount: number;
+  /** Devices still waiting: recipients minus those sent or failed. */
   pendingCount: number;
   sentCount: number;
   failedCount: number;
+  /** Not returned by the backend today; shown only when it is. */
   createdBy: string | null;
 };
+
+const WHEN = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Africa/Lagos",
+});
+
+/** A backend ISO timestamp as a Lagos-time label, or null if absent or invalid. */
+function whenLabel(value: unknown): string | null {
+  if (typeof value !== "string" || !value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : WHEN.format(date);
+}
 
 function asAdminRow(row: Record<string, unknown>): AdminAnnouncementRow {
   const num = (value: unknown): number =>
     typeof value === "number" && Number.isFinite(value) ? value : 0;
+  const recipientCount = num(row.recipientCount);
+  const sentCount = num(row.sentCount);
+  const failedCount = num(row.failedCount);
   return {
     id: String(row.id),
     title: String(row.title ?? ""),
     body: String(row.body ?? ""),
+    url: typeof row.url === "string" && row.url ? row.url : null,
     status: String(row.status ?? "").toUpperCase(),
     audience: row.audience,
-    createdAtLabel:
-      row.createdAtLabel === null || row.createdAtLabel === undefined
-        ? null
-        : String(row.createdAtLabel),
-    recipientCount: num(row.recipientCount),
-    pendingCount: num(row.pendingCount),
-    sentCount: num(row.sentCount),
-    failedCount: num(row.failedCount),
+    createdAtLabel: whenLabel(row.createdAt),
+    expiresAtLabel: whenLabel(row.expiresAt),
+    completedAtLabel: whenLabel(row.completedAt),
+    recipientCount,
+    pendingCount: Math.max(0, recipientCount - sentCount - failedCount),
+    sentCount,
+    failedCount,
     createdBy:
       row.createdBy === null || row.createdBy === undefined
         ? null
