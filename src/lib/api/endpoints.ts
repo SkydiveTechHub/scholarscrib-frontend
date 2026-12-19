@@ -206,6 +206,9 @@ export const endpoints = {
         `/center/api/centers/${seg(centerId)}/invites/${seg(inviteId)}/regenerate`,
     },
     assignments: {
+      /** Question counts per subject, class level and term, for mock exams. */
+      mockExamOptions: (centerId: string) =>
+        `/center/api/centers/${seg(centerId)}/mock-exam/options`,
       list: (centerId: string) =>
         `/center/api/centers/${seg(centerId)}/assignments`,
       create: (centerId: string) =>

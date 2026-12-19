@@ -18,6 +18,7 @@ import {
 import { useActiveCenter } from "@/hooks/use-active-center";
 import {
   useCenterAssignment,
+  useCenterMockExamOptions,
   useCreateAssignment,
   useGenerateAssignment,
   usePublishAssignment,
@@ -148,6 +149,22 @@ export function AssignmentCreateWizard() {
     taskType !== "MOCK_EXAM" && examType === EXAM_BOARD_RANDOM
       ? "WAEC"
       : examType;
+
+  // Questions per class and term for the chosen subject and board, so the scope
+  // picker can show what a mock exam can draw from. Random counts every board.
+  const mockOptions = useCenterMockExamOptions(
+    taskType === "MOCK_EXAM" ? centerId || null : null,
+    examBoard === EXAM_BOARD_RANDOM ? null : examBoard || null,
+  );
+  const scopeCounts = useMemo(() => {
+    const subjectOptions = mockOptions.data?.subjects.find(
+      (s) => s.slug === slugifySubject(subject),
+    );
+    if (!subjectOptions) return null;
+    return new Map(
+      subjectOptions.scopes.map((s) => [`${s.classLevel}:${s.term}`, s.count]),
+    );
+  }, [mockOptions.data, subject]);
 
   const assignmentId = assignment?.id ?? "";
   const generateHook = useGenerateAssignment(centerId, assignmentId || "pending");
@@ -660,6 +677,7 @@ export function AssignmentCreateWizard() {
               to={scopeTo}
               onFromChange={setScopeFrom}
               onToChange={setScopeTo}
+              counts={scopeCounts}
             />
           )}
 
