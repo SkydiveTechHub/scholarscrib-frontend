@@ -32,6 +32,7 @@ export type AstraState = {
 
 export type AstraAction =
   | { type: "send"; text: string; pendingUserId: string }
+  | { type: "resend"; messageId: string }
   | { type: "resume" }
   | { type: "reconnecting" }
   | { type: "event"; event: AstraStreamEvent }
@@ -84,6 +85,13 @@ function dropEmptyDraft(messages: AstraMessage[]): AstraMessage[] {
   const last = messages[messages.length - 1];
   if (last?.id === DRAFT_ID && !hasBody(last)) return messages.slice(0, -1);
   return messages;
+}
+
+/** Flags the user message that has no reply after it, so it can be resent. */
+function markLastUserFailed(messages: AstraMessage[]): AstraMessage[] {
+  const last = messages[messages.length - 1];
+  if (!last || last.role !== "user") return messages;
+  return [...messages.slice(0, -1), { ...last, failed: true }];
 }
 
 /** Latest stored assistant reply. False when the admin spoke last. */
@@ -317,6 +325,25 @@ export function reduceAstra(
         pendingUserId: action.pendingUserId,
       };
     }
+    case "resend": {
+      if (state.pendingAction || state.resuming || state.phase === "streaming") return state;
+      return {
+        ...state,
+        messages: dropEmptyDraft(state.messages).map((message) =>
+          message.id === action.messageId ? { ...message, failed: false } : message,
+        ),
+        phase: "streaming",
+        error: null,
+        cardError: null,
+        steps: [],
+        lastEventId: null,
+        reconnecting: false,
+        accumulateId: null,
+        lastResult: undefined,
+        settleStatus: null,
+        pendingUserId: action.messageId,
+      };
+    }
     case "resume":
       return {
         ...state,
@@ -370,7 +397,7 @@ export function reduceAstra(
         resuming: false,
         error: action.error,
         pendingUserId: null,
-        messages: dropEmptyDraft(state.messages),
+        messages: markLastUserFailed(dropEmptyDraft(state.messages)),
       };
     }
     case "stopped": {

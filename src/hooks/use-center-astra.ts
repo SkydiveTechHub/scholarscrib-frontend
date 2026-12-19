@@ -253,7 +253,7 @@ export function useCenterAstraChat({
     };
   }, [activeRun?.runId, activeRun?.status, centerId, initialThreadId]);
 
-  const send = useCallback((text: string) => {
+  const startTurn = useCallback((text: string, resendId?: string) => {
     const trimmed = text.trim();
     if (!trimmed || pendingRef.current || resumeLock.current || phaseRef.current === "streaming") {
       return;
@@ -263,8 +263,8 @@ export function useCenterAstraChat({
     cursorFor(center, threadId).clear();
     runIdRef.current = null;
     const { gen, controller } = replaceStream();
-    const pendingUserId = crypto.randomUUID();
-    dispatch({ type: "send", text: trimmed, pendingUserId });
+    if (resendId) dispatch({ type: "resend", messageId: resendId });
+    else dispatch({ type: "send", text: trimmed, pendingUserId: crypto.randomUUID() });
     void (async () => {
       const outcome = await live.current.pump(
         streamCenterAstraReply(
@@ -281,6 +281,19 @@ export function useCenterAstraChat({
       }
     })();
   }, []);
+
+  const send = useCallback((text: string) => startTurn(text), [startTurn]);
+
+  /** Re-runs a failed message in place, without adding a second copy. */
+  const resend = useCallback(
+    (messageId: string) => {
+      const target = messagesRef.current.find(
+        (message) => message.id === messageId && message.role === "user",
+      );
+      if (target) startTurn(target.text, messageId);
+    },
+    [startTurn],
+  );
 
   const resolve = useCallback((approved: boolean, args?: Record<string, unknown> | null) => {
     const proposal = pendingRef.current;
@@ -345,9 +358,8 @@ export function useCenterAstraChat({
 
   const retry = useCallback(() => {
     const last = [...messagesRef.current].reverse().find((message) => message.role === "user");
-    if (!last || pendingRef.current || resumeLock.current) return;
-    send(last.text);
-  }, [send]);
+    if (last) resend(last.id);
+  }, [resend]);
 
-  return { state, send, resolve, stop, retry };
+  return { state, send, resend, resolve, stop, retry };
 }

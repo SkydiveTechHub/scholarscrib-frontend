@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LuCheck, LuCircleX, LuLoader } from "react-icons/lu";
+import { LuCheck, LuCircleX, LuLoader, LuRotateCw } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { A2uiLazy } from "@/components/a2ui/a2ui-lazy";
 import { hasComponent } from "@/lib/a2ui/messages";
@@ -25,12 +25,14 @@ export function AdminAstraMessage({
   cardError,
   resolving,
   onResolve,
+  onResend,
 }: {
   message: AstraMessage;
   streaming?: boolean;
   cardError?: string | null;
   resolving?: boolean;
   onResolve?: (approved: boolean, args?: Record<string, unknown> | null) => void;
+  onResend?: (messageId: string) => void;
 }) {
   const mine = message.role === "user";
   const surface = !mine ? (message.a2ui ?? []) : [];
@@ -73,6 +75,20 @@ export function AdminAstraMessage({
             ) : (
               <TutorMarkdown content={message.text} streaming={streaming} />
             )}
+          </div>
+        )}
+        {mine && message.failed && onResend && (
+          <div role="alert" className="flex items-center justify-end gap-2 text-xs text-danger">
+            <LuCircleX className="h-3.5 w-3.5" aria-hidden />
+            <span>Not sent</span>
+            <button
+              type="button"
+              onClick={() => onResend(message.id)}
+              className="inline-flex items-center gap-1 font-semibold underline"
+            >
+              <LuRotateCw className="h-3 w-3" aria-hidden />
+              Resend
+            </button>
           </div>
         )}
         {surface.length > 0 && (

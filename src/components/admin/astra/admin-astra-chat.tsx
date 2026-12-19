@@ -36,7 +36,7 @@ export function AdminAstraChat({
   compact?: boolean;
   onClose?: () => void;
 }) {
-  const { state, send, resolve, stop, retry } = useAdminAstraChat({
+  const { state, send, resend, resolve, stop, retry } = useAdminAstraChat({
     threadId,
     initialMessages: messages,
     activeRun,
@@ -98,6 +98,7 @@ export function AdminAstraChat({
               cardError={message.proposal ? state.cardError : null}
               resolving={state.resuming}
               onResolve={message.proposal ? resolve : undefined}
+              onResend={resend}
             />
           ) : null,
         )}

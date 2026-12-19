@@ -51,6 +51,8 @@ export type AstraMessage = {
   /** Compact snapshot from actionExecuted, shown behind a disclosure. */
   result?: unknown;
   stopped?: boolean;
+  /** A user message whose turn failed. The UI offers a resend. */
+  failed?: boolean;
   /** A2UI surface messages (charts, tables) built from this reply's tools. */
   a2ui?: A2uiMessage[];
 };

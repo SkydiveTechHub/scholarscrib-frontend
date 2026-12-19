@@ -42,7 +42,7 @@ export function CenterAstraChat({
   onTokensSpent?: () => void;
   onClose?: () => void;
 }) {
-  const { state, send, resolve, stop, retry } = useCenterAstraChat({
+  const { state, send, resend, resolve, stop, retry } = useCenterAstraChat({
     centerId,
     threadId,
     initialMessages: messages,
@@ -111,6 +111,7 @@ export function CenterAstraChat({
               cardError={message.proposal ? state.cardError : null}
               resolving={state.resuming}
               onResolve={message.proposal ? resolve : undefined}
+              onResend={resend}
             />
           ) : null,
         )}
