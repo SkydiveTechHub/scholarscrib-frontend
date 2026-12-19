@@ -104,9 +104,11 @@ function asAdminRow(row: Record<string, unknown>): AdminAnnouncementRow {
 
 /** Admin: the announcement table, newest first. */
 export async function listAnnouncements(): Promise<AdminAnnouncementRow[]> {
-  const out = await api<{ announcements?: Record<string, unknown>[] }>(
-    "/admin/api/announcements",
-    { realm: "admin" },
-  );
-  return (out.announcements ?? []).map(asAdminRow);
+  // The backend returns the rows as a bare array. An `{ announcements }`
+  // envelope is also accepted, so either shape of the endpoint works.
+  const out = await api<
+    Record<string, unknown>[] | { announcements?: Record<string, unknown>[] }
+  >("/admin/api/announcements", { realm: "admin" });
+  const rows = Array.isArray(out) ? out : (out.announcements ?? []);
+  return rows.map(asAdminRow);
 }
