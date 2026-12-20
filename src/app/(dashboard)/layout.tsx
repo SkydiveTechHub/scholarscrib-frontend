@@ -7,6 +7,8 @@ import { MobileHeader } from "@/components/ui/mobile-header";
 import { PostHogIdentify } from "@/components/analytics/posthog-identify";
 import { SessionGuard } from "@/components/auth/session-guard";
 import { PushSync } from "@/components/push/push-sync";
+import { PushPrompt } from "@/components/push/push-prompt";
+import { isPushEnabled } from "@/lib/features";
 import { TawkIdentify } from "@/components/support/tawk-identify";
 import { EncouragementModal } from "@/components/ui/encouragement-modal";
 import type { ProfileUser } from "@/components/ui/user-menu";
@@ -79,6 +81,7 @@ export default async function DashboardLayout({
       ) : null}
       <SessionGuard realm="student" />
       <PushSync />
+      {isPushEnabled() ? <PushPrompt /> : null}
       <Toaster position="top-center" closeButton />
       <EncouragementModal firstName={user.firstName} />
       <Sidebar user={user as ProfileUser} />
