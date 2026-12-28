@@ -202,9 +202,9 @@ export function Pricing() {
           eyebrow="Simple pricing"
           title={
             <>
-              Start on Standard free. Upgrade{" "}
+              Start free.{" "}
               <span className="gradient-text animate-gradient-pan">
-                when you&apos;re ready
+                Upgrade when you&apos;re ready.
               </span>
             </>
           }

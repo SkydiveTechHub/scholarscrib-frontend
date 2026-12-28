@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   LuCheck,
   LuCircleX,
@@ -9,25 +8,17 @@ import {
   LuThumbsDown,
   LuThumbsUp,
 } from "react-icons/lu";
-import { buttonClass } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
-import {
-  actionConfirmLabel,
-  actionIsDanger,
-  actionTitle,
-  canEditProposal,
-  fieldValues,
-  proposalEdits,
-  toolCardTitle,
-} from "@/lib/tutor/actions";
+import { toolCardTitle } from "@/lib/tutor/actions";
 import type {
-  ActionProposal,
   TutorAction,
   TutorMessage,
   TutorToolCall,
-  TutorUiBlock,
 } from "@/lib/tutor/types";
+import { A2uiLazy } from "@/components/a2ui/a2ui-lazy";
+import type { A2uiQuizApi } from "@/components/a2ui/chat-context";
+import { hasComponent } from "@/lib/a2ui/messages";
+import { ActionCard } from "./action-card";
 import { AstraAvatar } from "./astra-avatar";
 import { TutorMarkdown } from "./tutor-markdown";
 
@@ -81,6 +72,7 @@ export function TutorMessageView({
   onAction,
   onResolve,
   onChoose,
+  quiz,
 }: {
   message: TutorMessage;
   streaming: boolean;
@@ -94,6 +86,8 @@ export function TutorMessageView({
   onResolve?: (approved: boolean, args?: Record<string, unknown>) => void;
   /** Sends a practice-question choice as the next student message. */
   onChoose?: (text: string) => void;
+  /** Grades quiz answers on the server. */
+  quiz?: A2uiQuizApi;
 }) {
   if (message.role === "student") {
     return (
@@ -119,19 +113,24 @@ export function TutorMessageView({
   if (message.role === "system") return null;
 
   const tools = message.tools ?? [];
-  const blocks = message.blocks ?? [];
+  const surface = message.a2ui ?? [];
+  // The approval card then lives inside the surface; do not draw it twice.
+  const proposalInSurface = hasComponent(surface, "ActionProposal");
   // An empty draft is covered by the conversation's typing bubble.
   if (
     message.text === "" &&
     !message.actionProposal &&
     tools.length === 0 &&
-    blocks.length === 0
+    surface.length === 0
   ) {
     return null;
   }
   const plan = message.actionProposal?.summary.trim() ?? "";
   // The stored reply is the plan itself. Keep it out of the bubble; the card opens it.
-  const showText = message.text.trim() !== "" && message.text.trim() !== plan;
+  // Inside a surface the approval card carries the plan, before and after it is
+  // settled, so the stored reply (which is the same text) is not drawn twice.
+  const showText =
+    message.text.trim() !== "" && message.text.trim() !== plan && !proposalInSurface;
   const awaiting = Boolean(message.actionProposal);
   const finished =
     !streaming && message.text !== "" && !message.stopped && !awaiting;
@@ -159,19 +158,20 @@ export function TutorMessageView({
           </ul>
         )}
 
-        {blocks.length > 0 && (
-          <div className={cn("space-y-2", (showText || tools.length > 0) && "mt-2")}>
-            {blocks.map((block) => (
-              <StudyBlock
-                key={block.id}
-                block={block}
-                onChoose={streaming ? undefined : onChoose}
-              />
-            ))}
+        {surface.length > 0 && (
+          <div className={cn((showText || tools.length > 0) && "mt-2")}>
+            <A2uiLazy
+              messages={surface}
+              onChoose={streaming ? undefined : onChoose}
+              quiz={streaming ? undefined : quiz}
+              proposal={message.actionProposal}
+              proposalBusy={resolving}
+              onResolve={onResolve}
+            />
           </div>
         )}
 
-        {message.actionProposal && onResolve && (
+        {message.actionProposal && onResolve && !proposalInSurface && (
           <ActionCard
             key={message.actionProposal.actionId}
             proposal={message.actionProposal}
@@ -261,193 +261,5 @@ function ToolCard({ tool }: { tool: TutorToolCall }) {
         )}
       </div>
     </li>
-  );
-}
-
-function StudyBlock({
-  block,
-  onChoose,
-}: {
-  block: TutorUiBlock;
-  onChoose?: (text: string) => void;
-}) {
-  if (block.component === "worked_example") {
-    return (
-      <div className="rounded-xl border border-border bg-card px-3.5 py-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-          Worked example
-        </p>
-        <div className="mt-2 text-sm leading-relaxed text-foreground">
-          <TutorMarkdown content={block.props.problem} />
-        </div>
-        <ol className="mt-2 list-decimal space-y-1 pl-4 text-sm leading-relaxed text-foreground">
-          {block.props.steps.map((step, index) => (
-            <li key={index}>
-              <TutorMarkdown content={step} />
-            </li>
-          ))}
-        </ol>
-      </div>
-    );
-  }
-
-  return (
-    <div className="rounded-xl border border-border bg-card px-3.5 py-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-        Practice
-      </p>
-      <div className="mt-2 text-sm leading-relaxed text-foreground">
-        <TutorMarkdown content={block.props.prompt} />
-      </div>
-      {block.props.choices && block.props.choices.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {block.props.choices.map((choice, index) => (
-            <button
-              key={`${index}-${choice}`}
-              type="button"
-              disabled={!onChoose}
-              onClick={() => onChoose?.(choice)}
-              className="min-h-8 rounded-full border border-border px-3 text-xs font-semibold text-primary transition-colors hover:bg-primary-soft disabled:opacity-50"
-            >
-              {choice}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ActionCard({
-  proposal,
-  busy,
-  className,
-  onResolve,
-}: {
-  proposal: ActionProposal;
-  busy: boolean;
-  className?: string;
-  onResolve: (approved: boolean, args?: Record<string, unknown>) => void;
-}) {
-  const title = actionTitle(proposal.tool);
-  const danger = actionIsDanger(proposal);
-  const editable = canEditProposal(proposal);
-  const [open, setOpen] = useState(false);
-  const [values, setValues] = useState(() => fieldValues(proposal));
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  function approve() {
-    if (!editable) {
-      onResolve(true);
-      return;
-    }
-    const result = proposalEdits(proposal, values);
-    if (!result.ok) {
-      setErrors(result.errors);
-      return;
-    }
-    onResolve(true, result.args);
-  }
-
-  return (
-    <div
-      role="region"
-      aria-label={title}
-      aria-busy={busy}
-      className={cn(
-        "rounded-xl border border-border bg-card px-3.5 py-3",
-        className,
-      )}
-    >
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-        {title}
-      </p>
-      <div className="mt-2 text-sm leading-relaxed text-foreground">
-        <TutorMarkdown content={proposal.summary} />
-      </div>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        className="mt-2 text-xs font-semibold text-primary disabled:opacity-50"
-      >
-        Review plan
-      </button>
-      <div className="mt-3">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => onResolve(false)}
-          className={buttonClass("outline", "lg")}
-        >
-          Not now
-        </button>
-      </div>
-      <Modal
-        open={open}
-        title={title}
-        busy={busy}
-        onClose={() => setOpen(false)}
-        className="max-w-2xl"
-        overlayClassName="z-[80]"
-        footer={
-          <div className="flex flex-wrap justify-end gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => onResolve(false)}
-              className={buttonClass("outline", "lg")}
-            >
-              Not now
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={approve}
-              className={buttonClass(danger ? "danger" : "primary", "lg")}
-            >
-              {actionConfirmLabel(proposal)}
-            </button>
-          </div>
-        }
-      >
-        <TutorMarkdown content={proposal.summary} />
-        {editable && (
-          <div className="mt-3 space-y-3">
-            {proposal.fields?.map((field) => (
-              <label key={field.key} className="block">
-                <span className="text-xs font-semibold text-muted">
-                  {field.label}
-                </span>
-                <input
-                  value={values[field.key] ?? ""}
-                  disabled={busy}
-                  inputMode={field.type === "number" ? "decimal" : "text"}
-                  maxLength={field.maxLength}
-                  aria-invalid={errors[field.key] ? true : undefined}
-                  onChange={(event) => {
-                    const next = event.target.value;
-                    setValues((current) => ({ ...current, [field.key]: next }));
-                    setErrors((current) => {
-                      if (!current[field.key]) return current;
-                      const copy = { ...current };
-                      delete copy[field.key];
-                      return copy;
-                    });
-                  }}
-                  className="mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-base text-foreground focus:border-primary focus:outline-none sm:text-sm"
-                />
-                {errors[field.key] && (
-                  <span className="mt-1 block text-xs text-danger">
-                    {errors[field.key]}
-                  </span>
-                )}
-              </label>
-            ))}
-          </div>
-        )}
-      </Modal>
-    </div>
   );
 }

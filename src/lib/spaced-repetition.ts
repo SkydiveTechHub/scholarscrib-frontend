@@ -15,7 +15,7 @@ export const RATING_LABEL: Record<ReviewRating, string> = {
 
 /** Human label for the next interval ("in 3 days", "in 1 hour", "now"). */
 export function intervalLabel(days: number): string {
-  return `in ${shortInterval(days)}`;
+  return days <= 0 ? "now" : `in ${shortInterval(days)}`;
 }
 
 /** Compact interval for button captions: "1m", "10m", "3h", "2d", "4mo". */

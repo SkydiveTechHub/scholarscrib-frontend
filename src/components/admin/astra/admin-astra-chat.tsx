@@ -36,7 +36,7 @@ export function AdminAstraChat({
   compact?: boolean;
   onClose?: () => void;
 }) {
-  const { state, send, resolve, stop, retry } = useAdminAstraChat({
+  const { state, send, resend, resolve, stop, retry } = useAdminAstraChat({
     threadId,
     initialMessages: messages,
     activeRun,
@@ -98,6 +98,7 @@ export function AdminAstraChat({
               cardError={message.proposal ? state.cardError : null}
               resolving={state.resuming}
               onResolve={message.proposal ? resolve : undefined}
+              onResend={resend}
             />
           ) : null,
         )}
@@ -153,7 +154,8 @@ function visibleMessage(message: AstraMessage): boolean {
     (message.tools?.length ?? 0) > 0 ||
     message.proposal != null ||
     message.settled != null ||
-    message.result !== undefined
+    message.result !== undefined ||
+    (message.a2ui?.length ?? 0) > 0
   );
 }
 

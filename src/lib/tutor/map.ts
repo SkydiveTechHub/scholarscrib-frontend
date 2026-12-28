@@ -1,5 +1,5 @@
 import { citationsOnly, proposalFromGrounding } from "./actions";
-import { parseBlockList, parseToolList } from "./blocks";
+import { parseToolList } from "./tools";
 import type {
   ActiveRun,
   TutorApiMessage,
@@ -27,7 +27,6 @@ export function readActiveRun(raw: unknown): ActiveRun | null {
 export function mapApiMessage(m: TutorApiMessage): TutorMessage {
   const actionProposal = proposalFromGrounding(m.groundedOn);
   const tools = parseToolList(m.tools);
-  const blocks = parseBlockList(m.blocks);
   return {
     id: m.id,
     role: uiRole(m.role),
@@ -35,7 +34,7 @@ export function mapApiMessage(m: TutorApiMessage): TutorMessage {
     groundedOn: citationsOnly(m.groundedOn),
     ...(actionProposal ? { actionProposal } : {}),
     ...(tools ? { tools } : {}),
-    ...(blocks ? { blocks } : {}),
+    ...(m.a2ui ? { a2ui: m.a2ui } : {}),
   };
 }
 

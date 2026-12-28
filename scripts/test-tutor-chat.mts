@@ -557,21 +557,6 @@ test("tool phases update in place and stay on the final reply", () => {
   assert.equal(s.steps[0]?.phase, "failed");
 });
 
-test("a study card sticks to the draft and a replay does not duplicate it", () => {
-  const block = {
-    id: "ex1",
-    component: "worked_example" as const,
-    props: { problem: "2+2", steps: ["Add them."] },
-  };
-  let s = run([{ type: "ui", block }, { type: "ui", block }], sent());
-  assert.equal(s.messages[1]?.blocks?.length, 1);
-  s = run(
-    [{ type: "assistantMessage", message: apiAssistant("See the example.") }],
-    s,
-  );
-  assert.equal(s.messages[1]?.blocks?.[0]?.component, "worked_example");
-});
-
 test("rejoin continues the stored reply instead of starting a second one", () => {
   let s = chatReducer(
     initialChatState([{ id: "a1", role: "astra", text: "Half" }]),
@@ -640,4 +625,39 @@ test("rating sets the thumb on one message", () => {
     { type: "rate", messageId: "m1", rating: "up" },
   );
   assert.equal(s.messages[0].rating, "up");
+});
+
+test("an empty optional field is left out of the approval, not sent as an empty string", () => {
+  const proposal: ActionProposal = {
+    actionId: "a1",
+    checkpointId: "c1",
+    tool: "create_study_plan",
+    args: {},
+    summary: "Plan",
+    destructive: false,
+    status: "pending",
+    fields: [
+      { key: "term", label: "Term", type: "string", required: true },
+      { key: "targetExam", label: "Exam", type: "string", required: false },
+      { key: "targetDate", label: "Exam date", type: "string", required: false },
+      { key: "weekdayMinutes", label: "Minutes", type: "number", required: true },
+    ],
+  };
+  const out = proposalEdits(proposal, {
+    term: "FIRST",
+    targetExam: "",
+    targetDate: "   ",
+    weekdayMinutes: "60",
+  });
+  assert.equal(out.ok, true);
+  if (out.ok) assert.deepEqual(out.args, { term: "FIRST", weekdayMinutes: 60 });
+  const missing = proposalEdits(proposal, { term: "", weekdayMinutes: "60" });
+  assert.equal(missing.ok, false);
+  const filled = proposalEdits(proposal, {
+    term: "FIRST",
+    targetExam: "WAEC",
+    targetDate: "2026-05-15",
+    weekdayMinutes: "60",
+  });
+  if (filled.ok) assert.equal(filled.args.targetExam, "WAEC");
 });

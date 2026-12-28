@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { LuCheck, LuCircleX, LuLoader } from "react-icons/lu";
+import { LuCheck, LuCircleX, LuLoader, LuRotateCw } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
+import { A2uiLazy } from "@/components/a2ui/a2ui-lazy";
+import { hasComponent } from "@/lib/a2ui/messages";
 import { TutorMarkdown } from "@/components/tutor/tutor-markdown";
 import { toolTitle } from "@/lib/admin-astra/labels";
 import {
@@ -23,14 +25,30 @@ export function AdminAstraMessage({
   cardError,
   resolving,
   onResolve,
+  onResend,
 }: {
   message: AstraMessage;
   streaming?: boolean;
   cardError?: string | null;
   resolving?: boolean;
   onResolve?: (approved: boolean, args?: Record<string, unknown> | null) => void;
+  onResend?: (messageId: string) => void;
 }) {
   const mine = message.role === "user";
+  const surface = !mine ? (message.a2ui ?? []) : [];
+  // With an approval card inside the surface, the surface carries the plan and
+  // later its result, so the message text and the old settled card stay hidden.
+  const proposalInSurface = hasComponent(surface, "ActionProposal");
+  const renderProposal = (actionId: string) =>
+    message.proposal && onResolve && message.proposal.actionId === actionId ? (
+      <ProposalCard
+        key={message.proposal.actionId}
+        proposal={message.proposal}
+        cardError={cardError}
+        resolving={resolving}
+        onResolve={onResolve}
+      />
+    ) : null;
   return (
     <div className={cn("flex", mine ? "justify-end" : "justify-start")}>
       <div className={cn("min-w-0 max-w-[40rem] space-y-2", mine && "max-w-[32rem]")}>
@@ -43,7 +61,7 @@ export function AdminAstraMessage({
             ))}
           </ul>
         )}
-        {message.text !== "" && (
+        {message.text !== "" && !proposalInSurface && (
           <div
             className={cn(
               "rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed",
@@ -59,8 +77,25 @@ export function AdminAstraMessage({
             )}
           </div>
         )}
+        {mine && message.failed && onResend && (
+          <div role="alert" className="flex items-center justify-end gap-2 text-xs text-danger">
+            <LuCircleX className="h-3.5 w-3.5" aria-hidden />
+            <span>Not sent</span>
+            <button
+              type="button"
+              onClick={() => onResend(message.id)}
+              className="inline-flex items-center gap-1 font-semibold underline"
+            >
+              <LuRotateCw className="h-3 w-3" aria-hidden />
+              Resend
+            </button>
+          </div>
+        )}
+        {surface.length > 0 && (
+          <A2uiLazy messages={surface} renderProposal={renderProposal} />
+        )}
         {message.result !== undefined && <ResultDisclosure result={message.result} />}
-        {message.proposal && onResolve && (
+        {message.proposal && onResolve && !proposalInSurface && (
           <ProposalCard
             key={message.proposal.actionId}
             proposal={message.proposal}
@@ -69,7 +104,9 @@ export function AdminAstraMessage({
             onResolve={onResolve}
           />
         )}
-        {message.settled && <SettledCard settled={message.settled} />}
+        {message.settled && !proposalInSurface && (
+          <SettledCard settled={message.settled} />
+        )}
       </div>
     </div>
   );

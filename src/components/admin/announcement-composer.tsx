@@ -130,20 +130,13 @@ export function AnnouncementComposer({ pushConfigured }: { pushConfigured: boole
       const data = await sendAnnouncement.mutateAsync({ ...message, audience, expiresInDays });
       setConfirmOpen(false);
       setTyped("");
-      setTitle("");
-      setBody("");
-      setUrl("");
-      setSuccess(
-        pushConfigured
-          ? `Queued for ${data.recipientCount} devices. Sending has started.`
-          : "Saved. It will show as a dashboard banner; push is not configured, so no notifications were sent.",
-      );
-      router.refresh();
+      // Back to the list, which confirms the send and shows the new row.
+      // `busy` stays set while the page changes, so it cannot be sent twice.
+      router.push(`/admin/announcements?sent=${data.recipientCount}`);
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "Could not send the announcement",
       );
-    } finally {
       setBusy(null);
     }
   }

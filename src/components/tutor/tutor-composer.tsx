@@ -24,17 +24,27 @@ export function TutorComposer({
   const [text, setText] = useState("");
   const ref = useRef<HTMLTextAreaElement>(null);
 
+  // Load a prefill into the box when a new one arrives. Done while rendering
+  // (React's recommended way to adjust state when a prop changes), not in an
+  // effect, so the box never shows the old text for a frame.
+  const [loaded, setLoaded] = useState(prefill);
+  if (prefill !== loaded) {
+    setLoaded(prefill);
+    if (prefill) setText(prefill.text);
+  }
+
+  // Focus and resize touch the DOM, which is what effects are for.
   useEffect(() => {
     if (!prefill) return;
-    setText(prefill.text);
     const el = ref.current;
     if (!el) return;
     el.focus();
-    requestAnimationFrame(() => {
+    const frame = requestAnimationFrame(() => {
       el.style.height = "auto";
       el.style.height = `${Math.min(el.scrollHeight, 112)}px`;
       el.setSelectionRange(el.value.length, el.value.length);
     });
+    return () => cancelAnimationFrame(frame);
   }, [prefill]);
   const trimmed = text.trim();
   const canSend = !disabled && !streaming && trimmed.length > 0;
