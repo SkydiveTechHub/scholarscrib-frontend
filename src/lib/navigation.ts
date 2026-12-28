@@ -10,6 +10,7 @@ import {
   LuSettings,
   LuSparkles,
   LuLightbulb,
+  LuBook,
 } from "react-icons/lu";
 
 export type NavItem = {
@@ -37,6 +38,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { name: "Classroom", href: "/classroom", icon: LuBookOpen },
       { name: "Flashcards", href: "/flashcards", icon: LuSparkles },
       // { name: "Library", href: "/library", icon: LuBook },
+      // The novels are the Literature in English shelf of the library, which
+      // the backend shelves for every track.
+      { name: "Novel", href: "/library/literature-in-english", icon: LuBook },
     ],
   },
   {
