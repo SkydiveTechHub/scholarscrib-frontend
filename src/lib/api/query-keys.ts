@@ -53,6 +53,7 @@ export const queryKeys = {
     thread: (contextKey: string) =>
       [...queryKeys.tutor.all, "thread", contextKey] as const,
     history: () => [...queryKeys.tutor.all, "history"] as const,
+    memories: () => [...queryKeys.tutor.all, "memories"] as const,
   },
   library: {
     all: ["library"] as const,

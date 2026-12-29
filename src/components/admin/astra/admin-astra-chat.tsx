@@ -2,9 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import { LuArrowLeft, LuCheck, LuCircleX, LuLoader, LuX } from "react-icons/lu";
+import { LookingAt } from "@/components/astra/looking-at";
 import { StatusBanner } from "@/components/admin/status-banner";
 import { AdminAstraComposer } from "@/components/admin/astra/admin-astra-composer";
 import { AdminAstraMessage } from "@/components/admin/astra/admin-astra-message";
+import { useAstraPage } from "@/hooks/use-astra-page";
 import { useAdminAstraChat } from "@/hooks/use-admin-astra";
 import { startersFor } from "@/lib/admin-astra/starters";
 import type { ActiveRun, AstraMessage, AstraStep } from "@/lib/admin-astra/types";
@@ -36,10 +38,12 @@ export function AdminAstraChat({
   compact?: boolean;
   onClose?: () => void;
 }) {
+  const { page, hide } = useAstraPage("admin");
   const { state, send, resend, resolve, stop, retry } = useAdminAstraChat({
     threadId,
     initialMessages: messages,
     activeRun,
+    context: page?.context,
     onTitle,
   });
   const endRef = useRef<HTMLDivElement>(null);
@@ -137,6 +141,7 @@ export function AdminAstraChat({
           ))}
         </div>
       )}
+      {page && !pending && <LookingAt label={page.label} onHide={hide} />}
       <AdminAstraComposer
         streaming={streaming && !state.resuming}
         disabled={pending || state.resuming}

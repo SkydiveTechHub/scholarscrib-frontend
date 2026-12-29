@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import { proposalView, safeInternalPath } from "../src/lib/a2ui/proposal-state";
 
 test("a card the server has not decided yet is pending", () => {
-  assert.deepEqual(proposalView({}), { kind: "pending", outcome: "", link: null });
+  assert.deepEqual(proposalView({}), {
+    kind: "pending",
+    outcome: "",
+    link: null,
+    steps: [],
+    note: "",
+    partly: false,
+  });
   assert.equal(proposalView({ status: "pending" }).kind, "pending");
   assert.equal(proposalView({ status: "nonsense" }).kind, "pending");
 });

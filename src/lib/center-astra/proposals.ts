@@ -1,3 +1,4 @@
+import { severalChanges } from "@/lib/astra-chat/steps";
 import type { AstraField, AstraProposal, AstraSettled } from "./types";
 
 /** Identity ids stay as stored. Resume only receives edited field keys. */
@@ -23,7 +24,7 @@ export function isDateField(key: string): boolean {
 }
 
 export function canEditProposal(proposal: AstraProposal): boolean {
-  return !proposal.destructive && (proposal.fields?.length ?? 0) > 0;
+  return !proposal.steps && !proposal.destructive && (proposal.fields?.length ?? 0) > 0;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -63,6 +64,7 @@ export function parseProposal(raw: unknown): AstraProposal | null {
     args: isRecord(raw.args) ? raw.args : {},
     summary: raw.summary,
     destructive: raw.destructive === true,
+    ...severalChanges(raw),
     ...(fields.length > 0 ? { fields } : {}),
   };
 }

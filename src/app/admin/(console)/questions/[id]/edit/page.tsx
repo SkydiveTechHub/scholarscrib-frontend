@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdminPage } from "@/lib/admin-session";
 import { getQuestionForEdit } from "@/lib/admin-data";
+import { AstraPageSetter } from "@/components/astra/astra-page-setter";
 import { PageHeader } from "@/components/ui/page-header";
 import { buttonClass } from "@/components/ui/button";
 import { QuestionForm } from "@/components/admin/question-form";
@@ -22,6 +23,7 @@ export default async function EditQuestionPage({
 
   return (
     <div>
+      <AstraPageSetter type="question" id={id} label="This question" />
       <PageHeader
         title="Edit question"
         action={

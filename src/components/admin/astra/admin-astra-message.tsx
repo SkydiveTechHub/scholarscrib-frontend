@@ -5,6 +5,9 @@ import { LuCheck, LuCircleX, LuLoader, LuRotateCw } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { A2uiLazy } from "@/components/a2ui/a2ui-lazy";
 import { hasComponent } from "@/lib/a2ui/messages";
+import { AnswerSources } from "@/components/astra/answer-sources";
+import { ProposalSteps } from "@/components/astra/proposal-steps";
+import { FigureNotice } from "@/components/tutor/figure-notice";
 import { TutorMarkdown } from "@/components/tutor/tutor-markdown";
 import { toolTitle } from "@/lib/admin-astra/labels";
 import {
@@ -77,6 +80,8 @@ export function AdminAstraMessage({
             )}
           </div>
         )}
+        {!mine && <FigureNotice figures={message.unchecked} />}
+        {!mine && !streaming && <AnswerSources tools={message.tools} />}
         {mine && message.failed && onResend && (
           <div role="alert" className="flex items-center justify-end gap-2 text-xs text-danger">
             <LuCircleX className="h-3.5 w-3.5" aria-hidden />
@@ -194,7 +199,16 @@ function ProposalCard({
 
   return (
     <div className="rounded-xl border border-border bg-card px-3.5 py-3">
-      <p className="whitespace-pre-wrap text-sm text-foreground">{proposal.summary}</p>
+      {proposal.steps ? (
+        <div className="space-y-2">
+          <p className="text-sm font-semibold text-foreground">
+            {proposal.steps.length} changes
+          </p>
+          <ProposalSteps steps={proposal.steps} note={proposal.note} />
+        </div>
+      ) : (
+        <p className="whitespace-pre-wrap text-sm text-foreground">{proposal.summary}</p>
+      )}
       {editable ? (
         <div className="mt-3 space-y-3">
           {proposal.fields?.map((field) => (
@@ -237,7 +251,7 @@ function ProposalCard({
       {cardError && <p className="mt-3 text-sm text-danger">{cardError}</p>}
       <div className="mt-3 flex gap-2">
         <Button size="sm" onClick={approve} disabled={resolving}>
-          Approve
+          {proposal.steps ? `Approve all ${proposal.steps.length}` : "Approve"}
         </Button>
         <Button size="sm" variant="outline" onClick={() => onResolve(false)} disabled={resolving}>
           Reject

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ProposalSteps } from "@/components/astra/proposal-steps";
 import { buttonClass } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
@@ -67,6 +68,12 @@ export function ActionCard({
     busy && deciding === "approve" ? "Applying…" : actionConfirmLabel(proposal);
   const dismissLabel = busy && deciding === "dismiss" ? "Dismissing…" : "Not now";
 
+  const plan = proposal.steps ? (
+    <ProposalSteps steps={proposal.steps} note={proposal.note} />
+  ) : (
+    <TutorMarkdown content={proposal.summary} />
+  );
+
   const fieldsForm = editable && (
     <div className="mt-3 space-y-3">
       {proposal.fields?.map((field) => (
@@ -115,7 +122,7 @@ export function ActionCard({
           {title}
         </p>
         <div className="mt-2 text-sm leading-relaxed text-foreground">
-          <TutorMarkdown content={proposal.summary} />
+          {plan}
         </div>
         {fieldsForm}
         <div className="mt-3 flex flex-wrap gap-2">
@@ -154,7 +161,7 @@ export function ActionCard({
         {title}
       </p>
       <div className="mt-2 text-sm leading-relaxed text-foreground">
-        <TutorMarkdown content={proposal.summary} />
+        {plan}
       </div>
       <button
         type="button"
@@ -163,7 +170,7 @@ export function ActionCard({
         aria-haspopup="dialog"
         className="mt-2 text-xs font-semibold text-primary disabled:opacity-50"
       >
-        Review plan
+        {proposal.steps ? "Review changes" : "Review plan"}
       </button>
       <div className="mt-3">
         <button
@@ -203,7 +210,7 @@ export function ActionCard({
           </div>
         }
       >
-        <TutorMarkdown content={proposal.summary} />
+        {plan}
         {fieldsForm}
       </Modal>
     </div>

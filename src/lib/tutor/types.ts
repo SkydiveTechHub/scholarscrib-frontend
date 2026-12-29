@@ -1,3 +1,7 @@
+import type { FigureCheck } from "@/lib/astra-chat/failures";
+import type { AstraPageContext } from "@/lib/astra-chat/page";
+import type { AstraSource } from "@/lib/astra-chat/sources";
+import type { ProposalStep } from "@/lib/astra-chat/steps";
 import type { A2uiMessage } from "../a2ui/messages";
 
 export type TutorContext =
@@ -63,6 +67,9 @@ export type ActionProposal = {
   summary: string;
   destructive: boolean;
   status: "pending";
+  /** Several changes under one approval, in the order they run. */
+  steps?: ProposalStep[];
+  note?: string;
   /** Present when the student may change the payload before approving. */
   fields?: ProposalField[];
 };
@@ -76,7 +83,7 @@ export type ActionProposalGrounding = ActionProposal & {
   kind: "actionProposal";
 };
 
-export type TutorGrounding = GroundedOn | ActionProposalGrounding;
+export type TutorGrounding = GroundedOn | ActionProposalGrounding | FigureCheck;
 
 export type TutorApiRole = "user" | "assistant" | "system";
 
@@ -88,6 +95,8 @@ export type TutorToolCall = {
   name: string;
   phase: TutorToolPhase;
   summary: string;
+  /** What this lookup read, once it finished. */
+  source?: AstraSource;
 };
 
 export type TutorStepPhase = "active" | "done" | "failed";
@@ -149,6 +158,7 @@ export type TutorThreadCreateBody = {
 
 export type TutorMessageBody = {
   content: string;
+  context?: AstraPageContext;
 };
 
 export type TutorFeedbackBody = {
@@ -181,6 +191,8 @@ export type TutorMessage = {
   tools?: TutorToolCall[];
   /** A2UI surface messages, in order. Rendered when the A2UI flag is on. */
   a2ui?: A2uiMessage[];
+  /** Figures in this reply that no lookup confirmed. */
+  unchecked?: string[];
 };
 
 export type TutorThread = {
@@ -230,6 +242,8 @@ export type TutorStreamEvent = (
   | { type: "proposalSettled"; message: TutorApiMessage }
   | {
       type: "done";
+      /** A new chat's title, written while the reply was. */
+      threadTitle?: string;
       /** True when the turn is parked on a confirmation card. */
       paused?: boolean;
       pendingAction?: ActionProposal | null;

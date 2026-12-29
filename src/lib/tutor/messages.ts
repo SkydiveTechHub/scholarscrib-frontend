@@ -51,6 +51,12 @@ export function describeError(error: TutorErrorInfo, now: Date): ErrorView {
         retry: false,
         upgrade: false,
       };
+    case "RUN_ACTIVE":
+      return {
+        message: "Astra is still answering in this chat. Give it a moment, then try again.",
+        retry: true,
+        upgrade: false,
+      };
     case "ACTION_RESUME":
       return {
         message:

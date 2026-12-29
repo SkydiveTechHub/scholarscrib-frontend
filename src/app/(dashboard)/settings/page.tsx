@@ -7,6 +7,7 @@ import { getSettingsProfile } from "@/lib/settings";
 import { SubscriptionSection } from "@/components/settings/subscription-section";
 import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { ProfileForm } from "@/components/settings/profile-form";
+import { AstraMemoriesSection } from "@/components/settings/astra-memories-section";
 import { AcademicForm } from "@/components/settings/academic-form";
 import { PasswordForm } from "@/components/settings/password-form";
 import { DeleteAccountSection } from "@/components/settings/delete-account-section";
@@ -91,6 +92,8 @@ export default async function SettingsPage({
               panel: (
                 <>
                   <AcademicForm classLevel={user.classLevel ?? null} track={user.track ?? null} />
+
+                  <AstraMemoriesSection />
 
                   <NotificationsSection userId={session.id} />
                 </>

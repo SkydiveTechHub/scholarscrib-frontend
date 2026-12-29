@@ -1,3 +1,4 @@
+import { runFailure, uncheckedFigures } from "@/lib/astra-chat/failures";
 import { parseA2uiMessages } from "../a2ui/messages";
 import { z } from "zod";
 import { isSettledAction, toActionProposal } from "./actions";
@@ -50,14 +51,10 @@ const donePayload = z
     cancelled: z.boolean().optional(),
     paused: z.boolean().optional(),
     pendingAction: z.unknown().optional(),
+    threadTitle: z.string().nullable().optional(),
+    code: z.string().optional(),
   })
   .passthrough();
-
-const RUN_FAILED: TutorStreamEvent = {
-  type: "error",
-  code: "UNAVAILABLE",
-  message: "Astra couldn't finish that reply. Please try again.",
-};
 
 const MALFORMED: TutorStreamEvent = {
   type: "error",
@@ -89,6 +86,8 @@ const KNOWN = [
 
 function parseGrounding(raw: unknown): TutorGrounding | "skip" | null {
   if (isSettledAction(raw)) return "skip";
+  const figures = uncheckedFigures([raw]);
+  if (figures.length > 0) return { kind: "figureCheck", figures };
   if (
     raw &&
     typeof raw === "object" &&
@@ -254,11 +253,13 @@ function decodeKnown(frame: {
       // The server ends a run that broke part-way with `ok: false` and nothing
       // else. Without this the student would see no reply and no message.
       if (r.data.ok === false && !r.data.cancelled && !r.data.paused) {
-        return RUN_FAILED;
+        return runFailure(r.data.code);
       }
-      if (!r.data.paused) return { type: "done" };
+      const title = r.data.threadTitle ? { threadTitle: r.data.threadTitle } : {};
+      if (!r.data.paused) return { type: "done", ...title };
       return {
         type: "done",
+        ...title,
         paused: true,
         pendingAction: toActionProposal(r.data.pendingAction),
       };

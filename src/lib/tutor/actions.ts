@@ -1,3 +1,4 @@
+import { severalChanges, SEVERAL_CHANGES } from "@/lib/astra-chat/steps";
 import type {
   ActionProposal,
   ActionProposalGrounding,
@@ -12,19 +13,25 @@ const TOOL_TITLES: Record<string, string> = {
   delete_study_plan: "Delete study plan",
   set_study_plan_positions: "Update class positions",
   set_study_plan_item_status: "Update a plan item",
+  remember: "Remember this",
+  [SEVERAL_CHANGES]: "Suggested changes",
 };
 
 export function actionTitle(tool: string): string {
-  return TOOL_TITLES[tool] ?? "Study plan change";
+  return TOOL_TITLES[tool] ?? "Suggested change";
 }
 
 /** Study-plan tools use their title. Everything else uses the server's line. */
 export function toolCardTitle(name: string, summary: string): string {
+  // A ticked "Remember this" would look saved before the student has said yes.
+  if (name === "remember") return summary.trim() || "Memory";
   return TOOL_TITLES[name] ?? (summary.trim() || "Working");
 }
 
 export function actionConfirmLabel(proposal: ActionProposal): string {
-  return proposal.tool === "delete_study_plan" ? "Delete plan" : "Approve";
+  if (proposal.steps) return `Approve all ${proposal.steps.length}`;
+  if (proposal.tool === "delete_study_plan") return "Delete plan";
+  return proposal.tool === "remember" ? "Remember it" : "Approve";
 }
 
 export function actionIsDanger(proposal: ActionProposal): boolean {
@@ -89,12 +96,13 @@ export function toActionProposal(raw: unknown): ActionProposal | null {
     summary: g.summary,
     destructive: g.destructive === true,
     status: "pending",
+    ...severalChanges(g),
     ...(fields ? { fields } : {}),
   };
 }
 
 export function canEditProposal(proposal: ActionProposal): boolean {
-  return !actionIsDanger(proposal) && (proposal.fields?.length ?? 0) > 0;
+  return !proposal.steps && !actionIsDanger(proposal) && (proposal.fields?.length ?? 0) > 0;
 }
 
 export function fieldValues(proposal: ActionProposal): Record<string, string> {
@@ -186,7 +194,7 @@ export function citationsOnly(
 ): GroundedOn[] {
   return (items ?? []).filter((item): item is GroundedOn => {
     if (isSettledAction(item)) return false;
-    if ("kind" in item && item.kind === "actionProposal") return false;
+    if ("kind" in item && (item.kind === "actionProposal" || item.kind === "figureCheck")) return false;
     return true;
   });
 }

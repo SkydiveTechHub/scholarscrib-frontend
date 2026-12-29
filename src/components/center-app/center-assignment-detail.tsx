@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { LuArrowLeft, LuCopy } from "react-icons/lu";
+import { AstraPageSetter } from "@/components/astra/astra-page-setter";
 import { AssignmentResultsPanel } from "@/components/center-app/assignment-results-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -108,6 +109,7 @@ export function CenterAssignmentDetail({
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
+      <AstraPageSetter type="assignment" id={assignmentId} label={a.title} />
       <Link
         href="/center/assignments"
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground"

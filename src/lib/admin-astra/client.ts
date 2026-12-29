@@ -2,6 +2,7 @@ import { getAccessToken } from "@/lib/api/client";
 import { API_URL } from "@/lib/api/config";
 import { endpoints } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/errors";
+import type { AstraPageContext } from "@/lib/astra-chat/page";
 import type { ApiErrorBody } from "@/lib/api/types";
 import { decodeFrame } from "./events";
 import { createSseParser } from "@/lib/tutor/sse";
@@ -125,12 +126,12 @@ async function* openEventStream(
 }
 
 export async function* streamAdminAstraReply(
-  args: { threadId: string; content: string },
+  args: { threadId: string; content: string; context?: AstraPageContext },
   opts: StreamOptions = {},
 ): AsyncGenerator<AstraStreamEvent> {
   yield* openEventStream(
     endpoints.admin.astra.messagesStream(args.threadId),
-    { method: "POST", body: { content: args.content } },
+    { method: "POST", body: { content: args.content, context: args.context } },
     opts,
   );
 }

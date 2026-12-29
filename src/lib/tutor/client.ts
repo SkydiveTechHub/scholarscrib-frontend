@@ -2,6 +2,7 @@ import { getAccessToken } from "@/lib/api/client";
 import { API_URL } from "@/lib/api/config";
 import { endpoints } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/errors";
+import type { AstraPageContext } from "@/lib/astra-chat/page";
 import type { ApiErrorBody } from "@/lib/api/types";
 import { decodeFrame } from "./events";
 import { createSseParser } from "./sse";
@@ -19,6 +20,8 @@ export type StreamArgs = {
   threadId?: string | null;
   create?: TutorThreadCreateBody;
   content: string;
+  /** The page the student has open. */
+  context?: AstraPageContext;
 };
 
 export type StreamOptions = {
@@ -164,8 +167,8 @@ export async function* streamTutorReply(
     ? endpoints.tutor.messagesStream(args.threadId)
     : endpoints.tutor.threadsStream;
   const body = args.threadId
-    ? { content: args.content }
-    : { ...args.create, firstMessage: args.content };
+    ? { content: args.content, context: args.context }
+    : { ...args.create, firstMessage: args.content, context: args.context };
   yield* openEventStream(path, { method: "POST", body }, opts);
 }
 

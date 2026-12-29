@@ -70,6 +70,8 @@ export const endpoints = {
     enroll: (deckId: string) => `/api/flashcards/decks/${seg(deckId)}/enroll`,
   },
   tutor: {
+    memories: "/api/tutor/memories",
+    memory: (memoryId: string) => `/api/tutor/memories/${seg(memoryId)}`,
     threads: "/api/tutor/threads",
     threadsStream: "/api/tutor/threads/stream",
     thread: (threadId: string) => `/api/tutor/threads/${seg(threadId)}`,

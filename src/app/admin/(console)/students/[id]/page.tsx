@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireAdminPage } from "@/lib/admin-session";
+import { AstraPageSetter } from "@/components/astra/astra-page-setter";
 import { DetailShell } from "@/components/admin/detail-shell";
 import { Badge } from "@/components/admin/badge";
 import { StudentProfileForm } from "@/components/admin/student-profile-form";
@@ -61,6 +62,7 @@ export default async function AdminStudentDetailPage({
         </div>
       }
     >
+      <AstraPageSetter type="student" id={student.id} label={fullName(student)} />
       {!student.isActive && (
         <section>
           <h2 className={HEADING_CLS}>Suspension</h2>

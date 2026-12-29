@@ -1,3 +1,4 @@
+import { parseSource } from "@/lib/astra-chat/sources";
 import type { TutorToolCall } from "./types";
 
 export function parseTool(raw: unknown): TutorToolCall | null {
@@ -13,11 +14,13 @@ export function parseTool(raw: unknown): TutorToolCall | null {
     return null;
   }
   if (typeof tool.summary !== "string") return null;
+  const source = parseSource(tool.source);
   return {
     id: tool.id,
     name: tool.name,
     phase: tool.phase,
     summary: tool.summary,
+    ...(source ? { source } : {}),
   };
 }
 

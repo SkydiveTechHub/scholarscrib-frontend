@@ -20,6 +20,8 @@ import type { A2uiQuizApi } from "@/components/a2ui/chat-context";
 import { hasComponent } from "@/lib/a2ui/messages";
 import { ActionCard } from "./action-card";
 import { AstraAvatar } from "./astra-avatar";
+import { AnswerSources } from "@/components/astra/answer-sources";
+import { FigureNotice } from "./figure-notice";
 import { TutorMarkdown } from "./tutor-markdown";
 
 const SUGGESTION_LABELS: Record<TutorAction, string> = {
@@ -150,6 +152,8 @@ export function TutorMessageView({
           </div>
         )}
 
+        <FigureNotice figures={message.unchecked} />
+
         {tools.length > 0 && (
           <ul className={cn("space-y-1.5", showText && "mt-2")} aria-label="Steps Astra took">
             {tools.map((tool) => (
@@ -170,6 +174,8 @@ export function TutorMessageView({
             />
           </div>
         )}
+
+        {!streaming && <AnswerSources tools={tools} />}
 
         {message.actionProposal && onResolve && !proposalInSurface && (
           <ActionCard

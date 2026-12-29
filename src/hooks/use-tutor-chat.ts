@@ -25,6 +25,7 @@ import {
   createEventCursor,
   type EventCursor,
 } from "@/lib/tutor/event-cursor";
+import type { AstraPageContext } from "@/lib/astra-chat/page";
 import type {
   ActiveRun,
   TutorAction,
@@ -49,6 +50,7 @@ export function useTutorChat({
   initialMessages,
   activeRun,
   createBody,
+  context,
   onThreadStarted,
 }: {
   /** Null for a new conversation: the server creates the thread with the first message. */
@@ -58,6 +60,8 @@ export function useTutorChat({
   activeRun: ActiveRun | null;
   /** Scope for the thread a new conversation will create. */
   createBody: TutorThreadCreateBody;
+  /** The page to send with the next message. */
+  context?: AstraPageContext;
   onThreadStarted: (threadId: string) => void;
 }) {
   const [state, dispatch] = useReducer(
@@ -75,6 +79,7 @@ export function useTutorChat({
   const genRef = useRef(0);
   const cursors = useRef(new Map<string, EventCursor>());
   const onThreadStartedRef = useRef(onThreadStarted);
+  const contextRef = useRef(context);
   const { mutate: sendFeedback } = useTutorFeedback();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -97,6 +102,10 @@ export function useTutorChat({
       onThreadStartedRef.current(event.threadId);
     }
     const threadId = threadIdRef.current;
+    // A new chat gets its title with the finished reply; refresh the history list.
+    if (threadId && event.type === "done" && event.threadTitle) {
+      onThreadStartedRef.current(threadId);
+    }
     if (!threadId || !event.eventId) return true;
     const cursor = cursorFor(threadId);
     if (!cursor.accept(event.eventId)) return false;
@@ -222,6 +231,7 @@ export function useTutorChat({
     resumingRef.current = state.resuming;
     messagesRef.current = state.messages;
     onThreadStartedRef.current = onThreadStarted;
+    contextRef.current = context;
     live.current = { pump, settleDrop, failDrop };
   });
 
@@ -279,6 +289,7 @@ export function useTutorChat({
             threadId: threadIdRef.current,
             create: createBody,
             content: sendRequest.text,
+            context: contextRef.current,
           },
           { signal: controller.signal },
         ),
@@ -289,6 +300,9 @@ export function useTutorChat({
       if (outcome !== "stopped") {
         void queryClient.invalidateQueries({
           queryKey: queryKeys.tutor.history(),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.tutor.memories(),
         });
       }
       if (outcome === "dropped" || outcome === "finished") {
@@ -346,6 +360,9 @@ export function useTutorChat({
                 router.refresh();
                 void queryClient.invalidateQueries({
                   queryKey: queryKeys.studyPlan.all,
+                });
+                void queryClient.invalidateQueries({
+                  queryKey: queryKeys.tutor.memories(),
                 });
               }
             },

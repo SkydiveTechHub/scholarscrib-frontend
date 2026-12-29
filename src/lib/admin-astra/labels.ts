@@ -4,6 +4,7 @@ const STATUS_LABELS: Record<string, string> = {
   action_agent: "Drafting…",
   action_tools: "Looking that up…",
   inspect_action_tools: "Preparing the change…",
+  complete_card: "Preparing the change…",
   await_action_approval: "Waiting for approval…",
   execute_action: "Applying the change…",
   action_outcome: "Finishing…",

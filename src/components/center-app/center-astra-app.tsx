@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { LuArchive, LuPlus, LuSparkles } from "react-icons/lu";
+import { LuArchive, LuPlus, LuSparkles, LuX } from "react-icons/lu";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { StatusBanner } from "@/components/admin/status-banner";
 import { CenterAstraChat } from "@/components/center-app/center-astra-chat";
@@ -36,17 +36,24 @@ function openStorageKey(centerId: string) {
 }
 
 /** One chat workspace per centre: switching centre remounts it with clean state. */
-export function CenterAstraApp(props: { centerId: string; canTopUp: boolean }) {
+type AppProps = {
+  centerId: string;
+  canTopUp: boolean;
+  /** Fill a floating panel instead of the console page column. */
+  fill?: boolean;
+  onClose?: () => void;
+};
+
+export function CenterAstraApp(props: AppProps) {
   return <CenterAstraWorkspace key={props.centerId} {...props} />;
 }
 
 function CenterAstraWorkspace({
   centerId,
   canTopUp,
-}: {
-  centerId: string;
-  canTopUp: boolean;
-}) {
+  fill = false,
+  onClose,
+}: AppProps) {
   const queryClient = useQueryClient();
   const tokensQuery = useCenterTokenBalance(centerId);
   const balance = readTokenBalance(tokensQuery.data);
@@ -132,6 +139,20 @@ function CenterAstraWorkspace({
     [selectedId],
   );
 
+  const onTurnDone = useCallback(() => {
+    refreshBalance();
+    // The list was loaded once, so a reply picked up after a refresh would
+    // otherwise stay marked as running.
+    setThreads(
+      (prev) =>
+        prev?.map((row) =>
+          row.id === selectedId && row.activeRun?.status === "running"
+            ? { ...row, activeRun: null }
+            : row,
+        ) ?? prev,
+    );
+  }, [refreshBalance, selectedId]);
+
   const onMissing = useCallback(() => {
     if (!selectedId) return;
     setThreads((prev) => prev?.filter((row) => row.id !== selectedId) ?? prev);
@@ -189,21 +210,30 @@ function CenterAstraWorkspace({
   const showChat = pane === "chat" && selectedId && open?.id === selectedId;
 
   return (
-    <div className="flex min-h-0 flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className={cn("flex min-h-0 flex-col", fill ? "flex-1" : "gap-3")}>
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-3",
+          fill && "border-b border-border p-2",
+          fill && pane === "chat" && "hidden",
+        )}
+      >
         <CenterTokenBalance centerId={centerId} canTopUp={canTopUp} />
       </div>
 
       <div
         className={cn(
-          "flex min-h-0 overflow-hidden rounded-xl border border-border bg-card",
-          "h-[calc(100dvh-12rem)] min-h-[24rem] lg:h-[calc(100dvh-8rem)]",
+          "flex min-h-0 overflow-hidden bg-card",
+          fill
+            ? "min-h-0 flex-1"
+            : "h-[calc(100dvh-12rem)] min-h-[24rem] rounded-xl border border-border lg:h-[calc(100dvh-8rem)]",
         )}
       >
         <aside
           className={cn(
-            "min-h-0 w-full shrink-0 flex-col border-border lg:flex lg:w-64 lg:border-r",
-            pane === "chat" ? "hidden lg:flex" : "flex",
+            "min-h-0 w-full shrink-0 flex-col border-border",
+            !fill && "lg:flex lg:w-64 lg:border-r",
+            pane === "chat" ? "hidden" : "flex",
           )}
         >
           <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2.5">
@@ -211,15 +241,27 @@ function CenterAstraWorkspace({
               <LuSparkles className="h-4 w-4 text-primary" aria-hidden />
               <h1 className="text-sm font-semibold text-foreground">Astra</h1>
             </div>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => void createChat()}
-              disabled={creating || tokensEmpty}
-            >
-              <LuPlus className="h-3.5 w-3.5" aria-hidden />
-              New
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void createChat()}
+                disabled={creating || tokensEmpty}
+              >
+                <LuPlus className="h-3.5 w-3.5" aria-hidden />
+                New
+              </Button>
+              {onClose && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close Astra"
+                  className="rounded-lg p-1.5 text-muted hover:bg-secondary"
+                >
+                  <LuX className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {listError && (
@@ -281,7 +323,7 @@ function CenterAstraWorkspace({
         <section
           className={cn(
             "min-h-0 min-w-0 flex-1 flex-col",
-            pane === "chat" ? "flex" : "hidden lg:flex",
+            pane === "chat" ? "flex" : fill ? "hidden" : "hidden lg:flex",
           )}
         >
           {showChat && open ? (
@@ -297,7 +339,9 @@ function CenterAstraWorkspace({
               onTitle={onTitle}
               onMissing={onMissing}
               onBack={() => setPane("list")}
-              onTokensSpent={refreshBalance}
+              onTokensSpent={onTurnDone}
+              compact={fill}
+              onClose={onClose}
             />
           ) : selectedId ? (
             <p className="px-4 py-6 text-sm text-muted">Loading chat…</p>
