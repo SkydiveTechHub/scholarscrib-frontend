@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { LuArrowLeft, LuCheck, LuCircleX, LuLoader, LuX } from "react-icons/lu";
+import { LookingAt } from "@/components/astra/looking-at";
 import { StatusBanner } from "@/components/admin/status-banner";
 import { CenterAstraComposer } from "@/components/center-app/center-astra-composer";
 import { CenterAstraMessage } from "@/components/center-app/center-astra-message";
 import { buttonClass } from "@/components/ui/button";
+import { useAstraPage } from "@/hooks/use-astra-page";
 import { useCenterAstraChat } from "@/hooks/use-center-astra";
 import { startersFor } from "@/lib/center-astra/starters";
 import type { ActiveRun, AstraMessage, AstraStep } from "@/lib/center-astra/types";
@@ -27,6 +29,7 @@ export function CenterAstraChat({
   onMissing,
   onBack,
   onTokensSpent,
+  compact = false,
   onClose,
 }: {
   centerId: string;
@@ -40,13 +43,17 @@ export function CenterAstraChat({
   onMissing: () => void;
   onBack: () => void;
   onTokensSpent?: () => void;
+  /** Stacked layout inside the floating panel, where the list is not beside the chat. */
+  compact?: boolean;
   onClose?: () => void;
 }) {
+  const { page, hide } = useAstraPage("center");
   const { state, send, resend, resolve, stop, retry } = useCenterAstraChat({
     centerId,
     threadId,
     initialMessages: messages,
     activeRun,
+    context: page?.context,
     onTitle,
     onTokensSpent,
   });
@@ -72,7 +79,10 @@ export function CenterAstraChat({
         <button
           type="button"
           onClick={onBack}
-          className="rounded-lg p-1.5 text-muted hover:bg-secondary"
+          className={cn(
+            "rounded-lg p-1.5 text-muted hover:bg-secondary",
+            !compact && "lg:hidden",
+          )}
           aria-label="Back to chats"
         >
           <LuArrowLeft className="h-4 w-4" />
@@ -161,6 +171,7 @@ export function CenterAstraChat({
           ))}
         </div>
       )}
+      {page && !pending && <LookingAt label={page.label} onHide={hide} />}
       <CenterAstraComposer
         streaming={streaming && !state.resuming}
         disabled={pending || state.resuming || Boolean(tokensEmpty)}

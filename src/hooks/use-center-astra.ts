@@ -22,6 +22,7 @@ import {
   createCenterEventCursor,
   type CenterEventCursor,
 } from "@/lib/center-astra/event-cursor";
+import type { AstraPageContext } from "@/lib/astra-chat/page";
 import type { ActiveRun, AstraMessage, AstraStreamEvent } from "@/lib/center-astra/types";
 
 type Outcome = "done" | "stopped" | "failed" | "dropped" | "finished" | "running";
@@ -37,6 +38,7 @@ export function useCenterAstraChat({
   threadId: initialThreadId,
   initialMessages,
   activeRun,
+  context,
   onTitle,
   onTokensSpent,
 }: {
@@ -44,6 +46,8 @@ export function useCenterAstraChat({
   threadId: string;
   initialMessages: AstraMessage[];
   activeRun: ActiveRun;
+  /** The page to send with the next message. */
+  context?: AstraPageContext;
   onTitle: (title: string) => void;
   /** Fired after a turn completes so the token balance can refresh. */
   onTokensSpent?: () => void;
@@ -61,6 +65,7 @@ export function useCenterAstraChat({
   const genRef = useRef(0);
   const cursors = useRef(new Map<string, CenterEventCursor>());
   const onTitleRef = useRef(onTitle);
+  const contextRef = useRef(context);
   const onTokensSpentRef = useRef(onTokensSpent);
   const router = useRouter();
 
@@ -83,6 +88,7 @@ export function useCenterAstraChat({
       runIdRef.current = event.runId;
       if (event.threadTitle) onTitleRef.current(event.threadTitle);
     }
+    if (event.type === "done" && event.threadTitle) onTitleRef.current(event.threadTitle);
     const threadId = threadIdRef.current;
     const center = centerIdRef.current;
     if (!threadId || !event.eventId) return true;
@@ -206,6 +212,7 @@ export function useCenterAstraChat({
     resumingRef.current = state.resuming;
     messagesRef.current = state.messages;
     onTitleRef.current = onTitle;
+    contextRef.current = context;
     onTokensSpentRef.current = onTokensSpent;
     live.current = { pump, settleDrop, failDrop };
   });
@@ -268,7 +275,7 @@ export function useCenterAstraChat({
     void (async () => {
       const outcome = await live.current.pump(
         streamCenterAstraReply(
-          { centerId: center, threadId, content: trimmed },
+          { centerId: center, threadId, content: trimmed, context: contextRef.current },
           { signal: controller.signal },
         ),
         gen,

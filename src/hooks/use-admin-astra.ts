@@ -22,6 +22,7 @@ import {
   createAdminEventCursor,
   type AdminEventCursor,
 } from "@/lib/admin-astra/event-cursor";
+import type { AstraPageContext } from "@/lib/astra-chat/page";
 import type { ActiveRun, AstraMessage, AstraStreamEvent } from "@/lib/admin-astra/types";
 
 type Outcome = "done" | "stopped" | "failed" | "dropped" | "finished" | "running";
@@ -36,11 +37,14 @@ export function useAdminAstraChat({
   threadId: initialThreadId,
   initialMessages,
   activeRun,
+  context,
   onTitle,
 }: {
   threadId: string;
   initialMessages: AstraMessage[];
   activeRun: ActiveRun;
+  /** The page to send with the next message. */
+  context?: AstraPageContext;
   onTitle: (title: string) => void;
 }) {
   const [state, dispatch] = useReducer(astraReducer, initialMessages, initialAstraState);
@@ -55,6 +59,7 @@ export function useAdminAstraChat({
   const genRef = useRef(0);
   const cursors = useRef(new Map<string, AdminEventCursor>());
   const onTitleRef = useRef(onTitle);
+  const contextRef = useRef(context);
   const router = useRouter();
 
   function cursorFor(threadId: string): AdminEventCursor {
@@ -71,6 +76,7 @@ export function useAdminAstraChat({
       runIdRef.current = event.runId;
       if (event.threadTitle) onTitleRef.current(event.threadTitle);
     }
+    if (event.type === "done" && event.threadTitle) onTitleRef.current(event.threadTitle);
     const threadId = threadIdRef.current;
     if (!threadId || !event.eventId) return true;
     return cursorFor(threadId).accept(event.eventId);
@@ -174,6 +180,7 @@ export function useAdminAstraChat({
     resumingRef.current = state.resuming;
     messagesRef.current = state.messages;
     onTitleRef.current = onTitle;
+    contextRef.current = context;
     live.current = { pump, settleDrop, failDrop };
   });
 
@@ -227,7 +234,7 @@ export function useAdminAstraChat({
     else dispatch({ type: "send", text: trimmed, pendingUserId: crypto.randomUUID() });
     void (async () => {
       const outcome = await live.current.pump(
-        streamAdminAstraReply({ threadId, content: trimmed }, { signal: controller.signal }),
+        streamAdminAstraReply({ threadId, content: trimmed, context: contextRef.current }, { signal: controller.signal }),
         gen,
         true,
       );

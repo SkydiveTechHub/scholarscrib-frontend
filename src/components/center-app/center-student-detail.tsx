@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { LuArrowLeft } from "react-icons/lu";
+import { AstraPageSetter } from "@/components/astra/astra-page-setter";
 import { ComposeRecommendationButton } from "@/components/center-app/compose-recommendation";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
@@ -57,6 +58,7 @@ export function CenterStudentDetail({ studentId }: { studentId: string }) {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
+      <AstraPageSetter type="student" id={data.student.id} label={data.student.name} />
       <Link
         href="/center/students"
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground"

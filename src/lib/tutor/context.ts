@@ -1,3 +1,4 @@
+import { pageFor, type AstraPage } from "@/lib/astra-chat/page";
 import type { TutorContext, TutorThreadCreateBody } from "./types";
 
 /**
@@ -54,4 +55,26 @@ export function statusLabel(node: string): string {
     default:
       return "Thinking…";
   }
+}
+
+/**
+ * What to tell Astra the student is looking at. A lesson or question the chat
+ * is about comes first; `detached` means they chose to share nothing.
+ */
+export function tutorPage(
+  entry: { context: TutorContext; label?: string },
+  pathname: string,
+  detached: boolean,
+): AstraPage | null {
+  const c = entry.context;
+  if (c.type === "general") return detached ? null : pageFor("student", pathname);
+  const page = pageFor("student", pathname);
+  const label = entry.label || page?.label || "This page";
+  if (c.type === "lesson") {
+    return pageFor("student", pathname, { type: "lesson", id: c.lessonId, label });
+  }
+  if (c.type === "question") {
+    return pageFor("student", pathname, { type: "question", id: c.questionId, label });
+  }
+  return page ? { ...page, label } : null;
 }

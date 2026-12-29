@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LuCheck, LuCircleX, LuLoader } from "react-icons/lu";
+import type { AstraPageContext } from "@/lib/astra-chat/page";
 import type { A2uiQuizApi } from "@/components/a2ui/chat-context";
 import { useTutorChat } from "@/hooks/use-tutor-chat";
 import { answerQuiz, fetchQuizState } from "@/lib/tutor/quiz-api";
@@ -29,6 +30,7 @@ export function TutorConversation({
   initialMessages,
   activeRun = null,
   systemBanner,
+  pageContext,
   onThreadStarted,
 }: {
   threadId: string | null;
@@ -36,6 +38,8 @@ export function TutorConversation({
   initialMessages: TutorMessage[];
   activeRun?: ActiveRun | null;
   systemBanner?: string | null;
+  /** The page the student has open, sent with each message. */
+  pageContext?: AstraPageContext;
   onThreadStarted: (threadId: string) => void;
 }) {
   const createBody = useMemo(() => createBodyFor(context), [context]);
@@ -45,6 +49,7 @@ export function TutorConversation({
       initialMessages,
       activeRun,
       createBody,
+      context: pageContext,
       onThreadStarted,
     });
   const quizApi = useMemo<A2uiQuizApi>(() => {

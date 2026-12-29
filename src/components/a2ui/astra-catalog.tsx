@@ -13,6 +13,7 @@ import { ActionCard } from "@/components/tutor/action-card";
 import { TutorMarkdown } from "@/components/tutor/tutor-markdown";
 import { proposalView, type ProposalCardProps } from "@/lib/a2ui/proposal-state";
 import { resultsByQuestion, type QuizState } from "@/lib/tutor/quiz";
+import { ProposalSteps } from "@/components/astra/proposal-steps";
 import { cn } from "@/lib/utils";
 import { useA2uiChat } from "./chat-context";
 
@@ -398,14 +399,16 @@ function ActionProposalView({
     view.kind === "applied"
       ? "Done"
       : view.kind === "failed"
-        ? "Not applied"
+        ? view.partly
+          ? "Partly applied"
+          : "Not applied"
         : view.kind === "dismissed"
           ? "Dismissed"
-          : "Plan change";
+          : "Suggested change";
   return (
-    <div className={card} role="region" aria-label="Plan change">
+    <div className={card} role="region" aria-label="Suggested change">
       <div className="flex items-center justify-between gap-3">
-        <p className={label}>Plan change</p>
+        <p className={label}>Suggested change</p>
         {view.kind !== "pending" && (
           <span className={cn("inline-flex items-center gap-1 text-xs font-semibold", tone)}>
             <Icon className="h-3.5 w-3.5" aria-hidden />
@@ -438,10 +441,14 @@ function ActionProposalView({
           "text-sm text-foreground",
           view.kind !== "pending" && "mt-3 border-t border-border pt-3",
           view.kind === "pending" && "mt-1.5",
-          view.kind !== "applied" && "opacity-80",
+          view.kind !== "applied" && view.steps.length === 0 && "opacity-80",
         )}
       >
-        <TutorMarkdown content={summary} />
+        {view.steps.length > 0 ? (
+          <ProposalSteps steps={view.steps} note={view.note} />
+        ) : (
+          <TutorMarkdown content={summary} />
+        )}
       </div>
     </div>
   );
@@ -463,6 +470,19 @@ const ActionProposal = define<
     outcome: dynamicOptional,
     linkLabel: z.string().optional(),
     linkPath: z.string().optional(),
+    note: z.string().optional(),
+    steps: z
+      .array(
+        z.object({
+          summary: z.string(),
+          destructive: z.boolean().optional(),
+          details: z.array(z.object({ label: z.string(), value: z.string() })).optional(),
+          status: z.enum(["done", "failed", "not_run"]).optional(),
+          outcome: z.string().optional(),
+        }),
+      )
+      .max(10)
+      .optional(),
   }),
   (props) => (
     <ActionProposalView

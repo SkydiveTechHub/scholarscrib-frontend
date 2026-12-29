@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   LuArrowLeft,
   LuHistory,
@@ -16,7 +17,7 @@ import {
   useTutorThread,
 } from "@/hooks/api/use-tutor";
 import { isApiError } from "@/lib/api/errors";
-import { contextKey } from "@/lib/tutor/context";
+import { contextKey, tutorPage } from "@/lib/tutor/context";
 import { trapTarget } from "@/lib/tutor/focus-trap";
 import { can, type SubscriptionTier } from "@/lib/subscription";
 import type { TutorThread } from "@/lib/tutor/types";
@@ -50,6 +51,8 @@ function useIsDocked(): boolean {
 // Default export: loaded through next/dynamic from tutor-shell.
 export default function TutorPanel({ tier }: { tier: SubscriptionTier }) {
   const entry = useTutorStore(selectActiveEntry);
+  const detached = useTutorStore((s) => s.overrideEntry?.context.type === "general");
+  const pathname = usePathname();
   const closePanel = useTutorStore((s) => s.closePanel);
   const detach = useTutorStore((s) => s.detach);
   const [expanded, setExpanded] = useState(false);
@@ -142,7 +145,7 @@ export default function TutorPanel({ tier }: { tier: SubscriptionTier }) {
     setView("chat");
   }
 
-  const showContext = entry.context.type !== "general" && entry.label;
+  const page = tutorPage(entry, pathname, detached);
   const err = thread.error;
   const forbidden = isApiError(err) && err.isForbidden;
   const unavailable =
@@ -230,10 +233,10 @@ export default function TutorPanel({ tier }: { tier: SubscriptionTier }) {
           </button>
         </header>
 
-        {showContext && (
+        {entitled && !forbidden && page && (
           <div className="flex items-center gap-2 border-b border-border px-4 py-2">
             <span className="min-w-0 flex-1 truncate rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary-soft-foreground">
-              {entry.label}
+              Looking at: {page.label}
             </span>
             <button
               type="button"
@@ -265,6 +268,7 @@ export default function TutorPanel({ tier }: { tier: SubscriptionTier }) {
             context={entry.context}
             initialMessages={active?.messages ?? []}
             activeRun={active?.activeRun ?? null}
+            pageContext={page?.context}
             onThreadStarted={onThreadStarted}
             systemBanner={
               active?.systemBanner ??

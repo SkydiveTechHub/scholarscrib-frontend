@@ -7,6 +7,8 @@
 import { z } from "zod";
 import { parseA2uiMessages } from "@/lib/a2ui/messages";
 import type { SseFrame } from "@/lib/tutor/sse";
+import { parseSource } from "./sources";
+import { runFailure, uncheckedFigures } from "./failures";
 import type {
   ActiveRun,
   AstraMessage,
@@ -34,11 +36,13 @@ function readTool(raw: unknown): AstraTool | null {
   if (typeof raw.id !== "string" || raw.id === "") return null;
   if (typeof raw.name !== "string" || raw.name === "") return null;
   if (raw.phase !== "running" && raw.phase !== "done" && raw.phase !== "failed") return null;
+  const source = parseSource(raw.source);
   return {
     id: raw.id,
     name: raw.name,
     phase: raw.phase,
     summary: typeof raw.summary === "string" ? raw.summary : "",
+    ...(source ? { source } : {}),
   };
 }
 
@@ -49,12 +53,6 @@ const message = z
     content: z.string(),
   })
   .passthrough();
-
-const RUN_FAILED: AstraStreamEvent = {
-  type: "error",
-  code: "UNAVAILABLE",
-  message: "Astra couldn't finish that reply. Please try again.",
-};
 
 const MALFORMED: AstraStreamEvent = {
   type: "error",
@@ -85,19 +83,6 @@ function json(data: string): unknown {
   }
 }
 
-function tool(raw: unknown): AstraTool | null {
-  if (!raw || typeof raw !== "object") return null;
-  const row = raw as Record<string, unknown>;
-  if (typeof row.id !== "string" || typeof row.name !== "string") return null;
-  if (row.phase !== "running" && row.phase !== "done" && row.phase !== "failed") return null;
-  return {
-    id: row.id,
-    name: row.name,
-    phase: row.phase,
-    summary: typeof row.summary === "string" ? row.summary : "",
-  };
-}
-
 export function createAstraCodec(p: ProposalCodec) {
   function readActiveRun(raw: unknown): ActiveRun {
     if (!isRecord(raw)) return null;
@@ -124,12 +109,14 @@ export function createAstraCodec(p: ProposalCodec) {
       ? raw.tools.map(readTool).filter((tool): tool is AstraTool => tool != null)
       : [];
     const a2ui = parseA2uiMessages(raw.a2ui);
+    const unchecked = uncheckedFigures(grounded);
     return {
       id: raw.id,
       role: raw.role,
       text: raw.content,
       ...(tools.length > 0 ? { tools } : {}),
       ...(a2ui ? { a2ui } : {}),
+      ...(unchecked.length > 0 ? { unchecked } : {}),
       ...(proposal ? { proposal } : {}),
       ...(settled && !proposal ? { settled } : {}),
     };
@@ -210,7 +197,7 @@ export function createAstraCodec(p: ProposalCodec) {
         return { type: "token", text: parsed.data.text ?? "" };
       }
       case "tool": {
-        const parsed = tool(payload);
+        const parsed = readTool(payload);
         return parsed ? { type: "tool", tool: parsed } : null;
       }
       case "a2ui": {
@@ -237,13 +224,16 @@ export function createAstraCodec(p: ProposalCodec) {
         const pending = row.pendingAction ? p.parseProposal(row.pendingAction) : null;
         // A run that broke part-way ends with `ok: false` and nothing else.
         if (row.ok === false && row.cancelled !== true && row.paused !== true) {
-          return RUN_FAILED;
+          return runFailure(row.code);
         }
         return {
           type: "done",
           paused: row.paused === true,
           cancelled: row.cancelled === true,
           ...(pending ? { pendingAction: pending } : {}),
+          ...(typeof row.threadTitle === "string" && row.threadTitle
+            ? { threadTitle: row.threadTitle }
+            : {}),
         };
       }
       default:

@@ -1,4 +1,6 @@
 import type { A2uiMessage } from "@/lib/a2ui/messages";
+import type { AstraSource } from "./sources";
+import type { ProposalStep } from "./steps";
 
 export type AstraRole = "user" | "assistant";
 
@@ -19,6 +21,10 @@ export type AstraProposal = {
   summary: string;
   destructive: boolean;
   fields?: AstraField[];
+  /** Several changes under one approval, in the order they run. */
+  steps?: ProposalStep[];
+  /** What the card should add, such as changes left out. */
+  note?: string;
 };
 
 export type AstraSettled = {
@@ -32,6 +38,8 @@ export type AstraTool = {
   name: string;
   phase: "running" | "done" | "failed";
   summary: string;
+  /** What this lookup read, once it finished. */
+  source?: AstraSource;
 };
 
 export type AstraStep = {
@@ -55,6 +63,8 @@ export type AstraMessage = {
   failed?: boolean;
   /** A2UI surface messages (charts, tables) built from this reply's tools. */
   a2ui?: A2uiMessage[];
+  /** Figures in this reply that no lookup confirmed. */
+  unchecked?: string[];
 };
 
 export type ActiveRun = {
@@ -90,6 +100,13 @@ export type AstraStreamEvent = (
   | { type: "actionExecuted"; actionId?: string; result?: unknown }
   | { type: "actionRejected"; actionId?: string }
   | { type: "proposalSettled"; message: AstraMessage }
-  | { type: "done"; paused?: boolean; cancelled?: boolean; pendingAction?: AstraProposal | null }
+  | {
+      type: "done";
+      paused?: boolean;
+      cancelled?: boolean;
+      pendingAction?: AstraProposal | null;
+      /** A new chat's title, written while the reply was. */
+      threadTitle?: string;
+    }
   | { type: "error"; code: string; message: string; dropped?: boolean; running?: boolean }
 ) & { eventId?: string };
